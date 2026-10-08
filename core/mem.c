@@ -892,6 +892,12 @@ uint32_t mem_peek_word(uint32_t addr, bool mode) {
     }
 }
 
+bool mem_can_poke_byte(uint32_t addr) {
+    uint32_t select;
+    addr &= 0xFFFFFF;
+    return addr < 0xE00000 ? phys_mem_ptr(addr, 1) != NULL : mmio_mapped(addr, select);
+}
+
 void mem_poke_byte(uint32_t addr, uint8_t value) {
     uint32_t select;
     addr &= 0xFFFFFF;

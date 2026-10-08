@@ -82,6 +82,7 @@ uint8_t mem_peek_byte(uint32_t addr);
 uint16_t mem_peek_short(uint32_t addr);
 uint32_t mem_peek_long(uint32_t addr);
 uint32_t mem_peek_word(uint32_t addr, bool mode);
+bool mem_can_poke_byte(uint32_t addr); /* Mapped for debugger access, subject to I/O register behavior. */
 void mem_poke_byte(uint32_t addr, uint8_t value);
 void mem_poke_short(uint32_t addr, uint16_t value);
 void mem_poke_long(uint32_t addr, uint32_t value);

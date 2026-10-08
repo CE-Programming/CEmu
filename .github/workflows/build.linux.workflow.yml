@@ -39,6 +39,11 @@ jobs:
     - name: Build SDL frontend
       run: make -C gui/sdl -j"$(nproc)" CC=gcc
 
+    - name: Build and smoke-test headless frontend
+      run: |
+        make -C tests/autotester -j"$(nproc)" cemu-headless
+        tests/autotester/cemu-headless --help
+
   build:
     name: "Build: ${{ matrix.os }} - ${{ matrix.archvariant }}"
     runs-on: ${{ matrix.os }}
