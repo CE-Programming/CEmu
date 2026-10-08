@@ -27,6 +27,7 @@ namespace cemucore
 {
     extern "C"
     {
+        #include "../../core/flash.h"
         #include "../../core/usb/usb.h"
 
         void gui_console_clear() {}
@@ -55,6 +56,42 @@ namespace cemucore
 
 namespace
 {
+std::FILE *line_trace;
+std::vector<uint32_t> line_trace_buffer;
+bool line_trace_failed;
+
+bool lineTraceFlush()
+{
+    const size_t count = line_trace_buffer.size();
+    const bool ok = count == 0 ||
+        std::fwrite(line_trace_buffer.data(), sizeof(uint32_t), count, line_trace) == count;
+    line_trace_buffer.clear();
+    return ok;
+}
+
+void lineTraceHook(uint32_t line)
+{
+    line_trace_buffer.push_back(line);
+    if (line_trace_buffer.size() == 65536 && !lineTraceFlush()) {
+        line_trace_failed = true;
+        cemucore::flash_line_hook = nullptr;
+    }
+}
+
+bool lineTraceStop()
+{
+    cemucore::flash_line_hook = nullptr;
+    if (!line_trace) {
+        return true;
+    }
+
+    const bool written = !line_trace_failed && lineTraceFlush();
+    const bool closed = std::fclose(line_trace) == 0;
+    line_trace = nullptr;
+    line_trace_failed = false;
+    return written && closed;
+}
+
 struct options_t {
     std::string rom;
     std::string image;
@@ -256,7 +293,6 @@ bool runCommand(const std::string& line)
         return true;
     }
     if (command == "quit" || command == "exit") {
-        respond("OK bye");
         return false;
     }
     if (command == "help") {
@@ -266,7 +302,9 @@ bool runCommand(const std::string& line)
                 "send-file [ram|archive|auto] <path>; "
                 "usb <VID:PID|bus#address|disconnect>; reset; status; "
                 "peek <hex-address> [count]; poke <hex-address> <hex-bytes>; "
-                "keydown <name>; keyup <name>; regs; stats; lcd-dma <0|1>; quit");
+                "keydown <name>; keyup <name>; regs; stats; lcd-dma <0|1>; "
+                "line-profile <on|off|save <path>>; line-trace <on <path>|off>; "
+                "flash-cycles <n>; quit");
         return true;
     }
     if (command == "run") {
@@ -518,6 +556,80 @@ bool runCommand(const std::string& line)
         return true;
     }
 
+    if (command == "line-profile") {
+        std::string what;
+        input >> what;
+        const size_t counters = 2 * FLASH_PROFILE_LINES;
+        if (what == "on") {
+            if (cemucore::flash_fixed_cycles) {
+                respond("ERR line-profile requires flash-cycles 0");
+                return true;
+            }
+            if (!cemucore::flash_line_profile) {
+                cemucore::flash_line_profile = static_cast<uint32_t *>(std::calloc(counters, sizeof(uint32_t)));
+            } else {
+                std::memset(cemucore::flash_line_profile, 0, counters * sizeof(uint32_t));
+            }
+            respond(cemucore::flash_line_profile ? "OK line-profile on" : "ERR out of memory");
+        } else if (what == "save" && cemucore::flash_line_profile) {
+            std::string path;
+            std::getline(input >> std::ws, path);
+            std::FILE *file = path.empty() ? nullptr : std::fopen(path.c_str(), "wb");
+            if (!file) {
+                respond("ERR cannot write " + path);
+            } else {
+                const bool written = std::fwrite(cemucore::flash_line_profile, sizeof(uint32_t), counters, file) == counters;
+                const bool closed = std::fclose(file) == 0;
+                respond(written && closed ? "OK line-profile save" : "ERR cannot write " + path);
+            }
+        } else if (what == "off") {
+            std::free(cemucore::flash_line_profile);
+            cemucore::flash_line_profile = nullptr;
+            respond("OK line-profile off");
+        } else {
+            respond("ERR usage: line-profile <on|off|save <path>> (save needs on)");
+        }
+        return true;
+    }
+    if (command == "line-trace") {
+        std::string what;
+        input >> what;
+        if (what == "on") {
+            std::string path;
+            std::getline(input >> std::ws, path);
+            if (path.empty()) {
+                respond("ERR usage: line-trace <on <path>|off>");
+            } else if (cemucore::flash_fixed_cycles) {
+                respond("ERR line-trace requires flash-cycles 0");
+            } else if (!lineTraceStop()) {
+                respond("ERR cannot write line trace");
+            } else if (!(line_trace = std::fopen(path.c_str(), "wb"))) {
+                respond("ERR cannot write " + path);
+            } else {
+                cemucore::flash_line_hook = lineTraceHook;
+                respond("OK line-trace on");
+            }
+        } else if (what == "off") {
+            respond(lineTraceStop() ? "OK line-trace off" : "ERR cannot write line trace");
+        } else {
+            respond("ERR usage: line-trace <on <path>|off>");
+        }
+        return true;
+    }
+    if (command == "flash-cycles") {
+        std::string value;
+        uint32_t cycles;
+        if (!(input >> value) || !parseUnsigned(value, cycles) || cycles > 1000) {
+            respond("ERR usage: flash-cycles <n> (0: the revision M cache)");
+        } else if (cycles && (line_trace || cemucore::flash_line_profile)) {
+            respond("ERR fixed flash timing requires line tracing and profiling to be off");
+        } else {
+            cemucore::flash_fixed_cycles = cycles;
+            respond("OK flash-cycles " + value);
+        }
+        return true;
+    }
+
     respond("ERR unknown command " + command);
     return true;
 }
@@ -560,12 +672,24 @@ int main(int argc, char **argv)
             " python=" + std::to_string(cemucore::get_asic_python()));
 
     std::string line;
-    while (std::getline(std::cin, line) && runCommand(line)) {}
+    bool quit = false;
+    while (std::getline(std::cin, line)) {
+        if (!runCommand(line)) {
+            quit = true;
+            break;
+        }
+    }
 
+    const bool trace_ok = lineTraceStop();
+    if (quit) {
+        respond(trace_ok ? "OK bye" : "ERR cannot write line trace");
+    } else if (!trace_ok) {
+        std::cerr << "Cannot write line trace\n";
+    }
     cemucore::emu_exit();
     cemucore::asic_free();
 #ifdef DEBUG_SUPPORT
     cemucore::debug_free();
 #endif
-    return EXIT_SUCCESS;
+    return trace_ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
