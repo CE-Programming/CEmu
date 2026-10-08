@@ -844,6 +844,25 @@ void mem_write_cpu(uint32_t addr, uint8_t value) {
                     }
                 }
 #endif
+#ifdef DEBUG_CONSOLE_SUPPORT
+                if (addr - DBGOUT_PORT_RANGE < SIZEOF_DBG_BUFFER - 1 ||
+                    addr - DBGERR_PORT_RANGE < SIZEOF_DBG_BUFFER - 1) {
+                    static char console_buffer[2][SIZEOF_DBG_BUFFER];
+                    static unsigned console_pos[2];
+                    const int err = addr >= DBGERR_PORT_RANGE;
+                    console_buffer[err][console_pos[err]] = (char)value;
+                    console_pos[err] = (console_pos[err] + 1) % SIZEOF_DBG_BUFFER;
+                    if (!value) {
+                        if (err) {
+                            gui_console_err_printf("%s", console_buffer[err]);
+                        } else {
+                            gui_console_printf("%s", console_buffer[err]);
+                        }
+                        console_pos[err] = 0;
+                    }
+                    break;
+                }
+#endif
                 if (mmio_mapped(addr, select)) {
                     port_write_byte(mmio_port(addr, select), value);
                 } else {

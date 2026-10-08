@@ -72,6 +72,11 @@ Supported commands:
 - `help` lists commands.
 - `quit` exits cleanly.
 
+With `-DDEBUG_CONSOLE_SUPPORT` (for example, `make CPPFLAGS=-DDEBUG_CONSOLE_SUPPORT`
+in `core/`), output from the calculator's debug console (including the toolchain's
+`dbg_printf`) is written to standard error. With `-DDEBUG_SUPPORT` alone, debug
+console output requires the debugger's software commands setting.
+
 For example:
 
 ```text
