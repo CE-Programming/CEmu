@@ -94,7 +94,7 @@ static void reset(arm_t *arm, uint8_t rcause) {
 
 #ifdef COPROC_DEBUG_SUPPORT
 static uint32_t debug_current_pc(const arm_t *arm) {
-    return arm->cpu.pc >= 2 ? (arm->cpu.pc - 2) & ~UINT32_C(1) : 0;
+    return (arm->cpu.pc - 1) & ~UINT32_C(1);
 }
 
 static void debug_stop(arm_t *arm, arm_debug_stop_reason_t reason) {
@@ -472,7 +472,7 @@ static uint32_t debug_xpsr(const arm_cpu_t *cpu) {
            (uint32_t)cpu->z << 30 |
            (uint32_t)cpu->c << 29 |
            (uint32_t)cpu->v << 28 |
-           UINT32_C(1) << 24 |
+           (~cpu->pc & 1) << 24 |
            (cpu->scb.icsr & SCB_ICSR_VECTACTIVE_Msk);
 }
 
@@ -488,17 +488,22 @@ bool arm_debug_get_registers(arm_t *arm, arm_debug_registers_t *registers) {
     return true;
 }
 
-bool arm_debug_set_registers(arm_t *arm, const arm_debug_registers_t *registers) {
+bool arm_debug_set_registers(arm_t *arm, const arm_debug_registers_t *registers, bool flush_pipeline) {
     if (!arm || !registers) {
         return false;
     }
     sync_enter(&arm->sync);
     memcpy(arm->cpu.r, registers->registers, 15 * sizeof(uint32_t));
+    arm->cpu.sp &= ~3;
     arm->cpu.pc = (registers->registers[15] & ~UINT32_C(1)) + 2;
+    arm->cpu.pc -= (~(registers->xpsr >> 24) & 1);
     arm->cpu.n = registers->xpsr >> 31 & 1;
     arm->cpu.z = registers->xpsr >> 30 & 1;
     arm->cpu.c = registers->xpsr >> 29 & 1;
     arm->cpu.v = registers->xpsr >> 28 & 1;
+    if (flush_pipeline) {
+        arm->cpu.have_prefetch = false;
+    }
     sync_leave(&arm->sync);
     return true;
 }

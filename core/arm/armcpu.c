@@ -169,16 +169,26 @@ static arm_exception_number_t arm_cpu_pending_exception(const arm_cpu_t *cpu) {
     return best;
 }
 
+static uint32_t arm_cpu_curr_pc(const arm_cpu_t *cpu) {
+    return cpu->pc - 2;
+}
+
+static void arm_cpu_flush_pipeline(arm_cpu_t *cpu, uint32_t pc) {
+    cpu->pc = pc + 2;
+    cpu->have_prefetch = false;
+}
+
 void arm_cpu_reset(arm_t *arm) {
     arm_cpu_t *cpu = &arm->cpu;
     memset(cpu, 0, sizeof(*cpu));
     cpu->systick.ctrl = SysTick_CTRL_CLKSOURCE_Msk;
-    cpu->sp = arm_mem_load_word(arm, cpu->scb.vtor + 0);
+    cpu->sp = arm_mem_load_word(arm, cpu->scb.vtor + 0) & ~3;
     if (cpu->exc) {
         cpu->exc = false;
         return;
     }
-    cpu->pc = arm_mem_load_word(arm, cpu->scb.vtor + 4) + 1;
+    uint32_t pc = arm_mem_load_word(arm, cpu->scb.vtor + 4) - 1;
+    arm_cpu_flush_pipeline(cpu, pc);
     if (cpu->exc) {
         cpu->exc = false;
         return;
@@ -474,6 +484,36 @@ static void arm_cpu_tick_load_store(arm_t *arm, uint32_t addr) {
     }
 }
 
+static uint16_t arm_cpu_fetch_half(arm_t *arm) {
+    /* Tick once per fetch, whether loading from memory or not.
+     * This corresponds to the last execute cycle of the previous instr.
+     */
+    arm_cpu_tick(arm, 1);
+
+    arm_cpu_t *cpu = &arm->cpu;
+    uint32_t pc = arm_cpu_curr_pc(cpu);
+    if (!cpu->have_prefetch) {
+        /* Fetches are never allowed from XN memory or IOBUS. */
+        if (unlikely(pc >= UINT32_C(0x40000000))) {
+            arm_cpu_exception(arm, ARM_Exception_HardFault);
+            return 0;
+        }
+        /* Only clear bit 1 of PC, bit 0 is intentionally left non-zero
+         * after a bad interworking branch, which will HardFault here.
+         */
+        cpu->prefetch = arm_mem_load_word(arm, pc & ~2);
+        if (unlikely(cpu->exc)) {
+            return 0;
+        }
+    }
+
+    cpu->pc = pc + 4;
+    /* Clear the prefetch buffer if reading the second halfword. */
+    cpu->have_prefetch = !(pc & 2);
+    /* Return the halfword corresponding to this fetch. */
+    return cpu->prefetch >> ((pc & 2) << 3);
+}
+
 bool arm_cpu_exception(arm_t *arm, arm_exception_number_t exc) {
     arm_cpu_t *cpu = &arm->cpu;
     arm_exception_number_t curexc =
@@ -492,7 +532,7 @@ bool arm_cpu_exception(arm_t *arm, arm_exception_number_t exc) {
     }
     if (cpu->exc) {
         cpu->exc = false;
-        cpu->pc = 0;
+        arm_cpu_flush_pipeline(cpu, UINT32_C(0xFFFFFFFE));
         if (arm->debug) {
             DEBUG_BREAK;
         }
@@ -537,7 +577,7 @@ bool arm_cpu_exception(arm_t *arm, arm_exception_number_t exc) {
         cpu->exc = true;
         return false;
     }
-    arm_mem_store_word(arm, cpu->pc - 2, sp + 0x18);
+    arm_mem_store_word(arm, (arm_cpu_curr_pc(cpu) + 1) & ~1, sp + 0x18);
     if (!cpu->exc) {
         cpu->exc = true;
         return false;
@@ -554,9 +594,9 @@ bool arm_cpu_exception(arm_t *arm, arm_exception_number_t exc) {
         cpu->exc = true;
         return false;
     }
-    uint32_t pc = arm_mem_load_word(arm, cpu->scb.vtor + (exc << 2)) + 1;
-    if (!pc || pc >= UINT32_C(0x80000000)) {
-        DEBUG_BREAK;;
+    uint32_t pc = arm_mem_load_word(arm, cpu->scb.vtor + (exc << 2)) - 1;
+    if (pc >= UINT32_C(0x80000000)) {
+        DEBUG_BREAK;
     }
     if (!cpu->exc) {
         cpu->exc = true;
@@ -577,7 +617,7 @@ bool arm_cpu_exception(arm_t *arm, arm_exception_number_t exc) {
     cpu->scb.icsr = (cpu->scb.icsr & ~SCB_ICSR_VECTACTIVE_Msk) |
         (exc & SCB_ICSR_VECTACTIVE_Msk) << SCB_ICSR_VECTACTIVE_Pos;
     cpu->active |= UINT64_C(1) << exc;
-    cpu->pc = pc;
+    arm_cpu_flush_pipeline(cpu, pc);
     return true;
 }
 
@@ -586,10 +626,10 @@ static void arm_cpu_interwork(arm_t *arm, uint32_t addr) {
     arm_exception_number_t curexc =
         (cpu->scb.icsr & SCB_ICSR_VECTACTIVE_Msk) >> SCB_ICSR_VECTACTIVE_Pos;
     if (likely(curexc == ARM_Thread_Mode || addr >> 28 != 0xF)) {
-        cpu->pc = addr + 1;
+        arm_cpu_flush_pipeline(cpu, addr - 1);
     } else {
         // Exception Return
-        uint32_t sp, val;
+        uint32_t sp, pc, val;
         assert(!~(addr | 0xF) && cpu->active & UINT64_C(1) << curexc &&
                "Unpredictable exception return");
         cpu->active &= ~(UINT64_C(1) << curexc);
@@ -626,11 +666,6 @@ static void arm_cpu_interwork(arm_t *arm, uint32_t addr) {
         }
         cpu->r2 = arm_mem_load_word(arm, sp + 0x08);
         if (cpu->exc) {
-            if (unlikely(cpu->pc & 1)) {
-                arm_cpu_exception(arm, ARM_Exception_HardFault);
-                cpu->exc = false;
-                return;
-            }
             cpu->exc = false;
             return;
         }
@@ -649,11 +684,12 @@ static void arm_cpu_interwork(arm_t *arm, uint32_t addr) {
             cpu->exc = false;
             return;
         }
-        cpu->pc = arm_mem_load_word(arm, sp + 0x18) + 1;
-        if (!cpu->pc || cpu->pc >= UINT32_C(0x80000000)) {
+        pc = arm_mem_load_word(arm, sp + 0x18);
+        assert(!(pc & 1) && "Unpredictable exception return");
+        pc &= ~1;
+        if (!pc || pc >= UINT32_C(0x80000000)) {
             DEBUG_BREAK;
         }
-        assert(cpu->pc & 1 && "Unpredictable exception return");
         if (cpu->exc) {
             cpu->exc = false;
             return;
@@ -667,8 +703,9 @@ static void arm_cpu_interwork(arm_t *arm, uint32_t addr) {
         cpu->z = val >> 30 & 1;
         cpu->c = val >> 29 & 1;
         cpu->v = val >> 28 & 1;
-        cpu->pc += val >> 24 & 1;
+        pc -= (~(val >> 24) & 1);
         cpu->sp = (sp + 0x20) | (val >> 7 & 4);
+        arm_cpu_flush_pipeline(cpu, pc);
         curexc = (val & SCB_ICSR_VECTACTIVE_Msk) >> SCB_ICSR_VECTACTIVE_Pos;
         switch (addr) {
             case -15:
@@ -694,19 +731,15 @@ static void arm_cpu_interwork(arm_t *arm, uint32_t addr) {
  */
 void arm_cpu_execute(arm_t *arm) {
     arm_cpu_t *cpu = &arm->cpu;
-    uint32_t icsr = cpu->scb.icsr, pc = cpu->pc - 2, opc, val;
+    uint32_t icsr = cpu->scb.icsr, opc, val;
     bool taken;
-    if (arm->debug && pc >= UINT32_C(0x80000000)) {
+    if (arm->debug && arm_cpu_curr_pc(cpu) >= UINT32_C(0x80000000)) {
         DEBUG_BREAK;
     }
     uint8_t i;
     arm_exception_number_t curexc =
         (icsr & SCB_ICSR_VECTACTIVE_Msk) >> SCB_ICSR_VECTACTIVE_Pos;
-    if (unlikely(cpu->pc & 1)) {
-        arm_cpu_exception(arm, ARM_Exception_HardFault);
-        cpu->exc = false;
-        return;
-    } else if (unlikely(icsr & SCB_ICSR_NMIPENDSET_Msk)) {
+    if (unlikely(icsr & SCB_ICSR_NMIPENDSET_Msk)) {
         if (likely(arm_cpu_exception(arm, ARM_Exception_NMI))) {
             cpu->scb.icsr &= ~SCB_ICSR_NMIPENDSET_Msk;
             cpu->exc = false;
@@ -749,16 +782,14 @@ void arm_cpu_execute(arm_t *arm) {
         }
         return;
     }
-    arm_cpu_tick(arm, 1);
-    opc = arm_mem_load_half(arm, pc);
+    opc = arm_cpu_fetch_half(arm);
     if (unlikely(cpu->exc)) {
         cpu->exc = false;
         return;
     }
-    cpu->pc += 2;
     //arm->debug |= pc == UINT32_C(0x10E00);
     if (arm->debug) {
-        fprintf(stderr, "PC %08X %04X\n", pc, opc);
+        fprintf(stderr, "PC %08X %04X\n", arm_cpu_curr_pc(cpu), opc);
         if (!arm->sync.slp) {
             DEBUG_BREAK;
         }
@@ -876,7 +907,9 @@ void arm_cpu_execute(arm_t *arm) {
                             cpu->r[i] += cpu->r[opc >> 3 & 0xF];
                             if (unlikely(i == 15)) {
                                 arm_cpu_tick(arm, 1);
-                                cpu->pc = (cpu->pc | 1) + 1;
+                                arm_cpu_flush_pipeline(cpu, cpu->pc & ~1);
+                            } else if (unlikely(i == 13)) {
+                                cpu->sp &= ~3;
                             }
                             break;
                         case 1: // Compare Registers
@@ -887,15 +920,17 @@ void arm_cpu_execute(arm_t *arm) {
                             cpu->r[i] = cpu->r[opc >> 3 & 0xF];
                             if (unlikely(i == 15)) {
                                 arm_cpu_tick(arm, 1);
-                                cpu->pc = (cpu->pc | 1) + 1;
+                                arm_cpu_flush_pipeline(cpu, cpu->pc & ~1);
+                            } else if (unlikely(i == 13)) {
+                                cpu->sp &= ~3;
                             }
                             break;
                         case 3: // Branch (with Link) and Exchange
                             arm_cpu_tick(arm, 1);
                             val = cpu->r[opc >> 3 & 0xF];
                             if (unlikely(opc >> 7 & 1)) { // Branch with Link and Exchange
-                                cpu->lr = cpu->pc - 1;
-                                cpu->pc = val + 1;
+                                cpu->lr = arm_cpu_curr_pc(cpu) + 1;
+                                arm_cpu_flush_pipeline(cpu, val - 1);
                             } else {
                                 arm_cpu_interwork(arm, val);
                             }
@@ -976,7 +1011,7 @@ void arm_cpu_execute(arm_t *arm) {
             }
             break;
         case 10: // Add SP/PC relative
-            cpu->r[opc >> 8 & 7] = (opc >> 11 & 1 ? cpu->sp : cpu->pc & ~2) + ((opc >> 0 & 0xFF) << 2);
+            cpu->r[opc >> 8 & 7] = (((opc >> 11 & 1 ? cpu->sp : cpu->pc) >> 2) + (opc >> 0 & 0xFF)) << 2;
             break;
         case 11: // Miscellaneous 16-bit instructions
             switch (opc >> 9 & 7) {
@@ -1007,11 +1042,11 @@ void arm_cpu_execute(arm_t *arm) {
                     }
                     break;
                 case 2: // Push Multiple Registers
-                    arm_cpu_tick(arm, bitcount9(opc));
                     val = cpu->sp -= (bitcount9(opc) << 2);
                     int i;
                     for (i = 0; i < 8; i++) {
                         if (opc >> i & 1) {
+                            arm_cpu_tick(arm, 1);
                             arm_mem_store_word(arm, cpu->r[i], val);
                             if (unlikely(cpu->exc)) {
                                 cpu->exc = false;
@@ -1021,6 +1056,7 @@ void arm_cpu_execute(arm_t *arm) {
                         }
                     }
                     if (opc >> i & 1) {
+                        arm_cpu_tick(arm, 1);
                         arm_mem_store_word(arm, cpu->lr, val);
                     }
                     break;
@@ -1045,9 +1081,9 @@ void arm_cpu_execute(arm_t *arm) {
                     }
                     break;
                 case 6: // Pop Multiple Registers
-                    arm_cpu_tick(arm, bitcount9(opc) + (opc >> 8 & 1 ? 2 : 0));
                     for (i = 0; i < 8; i++) {
                         if (opc >> i & 1) {
+                            arm_cpu_tick(arm, 1);
                             cpu->r[i] = arm_mem_load_word(arm, cpu->sp);
                             if (unlikely(cpu->exc)) {
                                 cpu->exc = false;
@@ -1057,8 +1093,10 @@ void arm_cpu_execute(arm_t *arm) {
                         }
                     }
                     if (opc >> i & 1) {
+                        arm_cpu_tick(arm, 1);
                         val = arm_mem_load_word(arm, cpu->sp);
                         cpu->sp += 4;
+                        arm_cpu_tick(arm, 2);
                         arm_cpu_interwork(arm, val);
                     }
                     break;
@@ -1092,12 +1130,12 @@ void arm_cpu_execute(arm_t *arm) {
             }
             break;
         case 12:
-            arm_cpu_tick(arm, bitcount9(opc & UINT16_C(0xFF)));
             switch (opc >> 11 & 1) {
                 case 0: // Store multiple registers
                     val = cpu->r[opc >> 8 & 7];
                     for (i = 0; i < 8; i++) {
                         if (opc >> i & 1) {
+                            arm_cpu_tick(arm, 1);
                             arm_mem_store_word(arm, cpu->r[i], val);
                             if (unlikely(cpu->exc)) {
                                 cpu->exc = false;
@@ -1112,6 +1150,7 @@ void arm_cpu_execute(arm_t *arm) {
                     val = cpu->r[opc >> 8 & 7];
                     for (i = 0; i < 8; i++) {
                         if (opc >> i & 1) {
+                            arm_cpu_tick(arm, 1);
                             cpu->r[i] = arm_mem_load_word(arm, val);
                             if (unlikely(cpu->exc)) {
                                 cpu->exc = false;
@@ -1183,36 +1222,32 @@ void arm_cpu_execute(arm_t *arm) {
             }
             if (taken) {
                 arm_cpu_tick(arm, 1);
-                cpu->pc += sign_extend(opc, 8) * 2 + 2;
+                arm_cpu_flush_pipeline(cpu, cpu->pc + sign_extend(opc, 8) * 2);
             }
             break;
         case 14:
             switch (opc >> 11 & 1) {
                 case 0: // Unconditional Branch
                     arm_cpu_tick(arm, 1);
-                    cpu->pc += sign_extend(opc, 11) * 2 + 2;
+                    arm_cpu_flush_pipeline(cpu, cpu->pc + sign_extend(opc, 11) * 2);
                     break;
                 default: // UNDEFINED 32-bit Thumb instruction
-                    arm_cpu_tick(arm, 1);
-                    (void)arm_mem_load_half(arm, cpu->pc - 2);
+                    (void)arm_cpu_fetch_half(arm);
                     if (unlikely(cpu->exc)) {
                         cpu->exc = false;
                         return;
                     }
-                    cpu->pc += 2;
                     arm_cpu_exception(arm, ARM_Exception_HardFault);
                     cpu->exc = false;
                     return;
             }
             break;
         case 15: // 32-bit Thumb instruction.
-            arm_cpu_tick(arm, 1);
-            opc = opc << 16 | arm_mem_load_half(arm, cpu->pc - 2);
+            opc = opc << 16 | arm_cpu_fetch_half(arm);
             if (unlikely(cpu->exc)) {
                 cpu->exc = false;
                 return;
             }
-            cpu->pc += 2;
             if (!(opc >> 27 & 1) && (opc >> 15 & 1)) {
                 switch (opc >> 12 & 5) {
                     case 0:
@@ -1233,7 +1268,7 @@ void arm_cpu_execute(arm_t *arm) {
                                         break;
                                     case 0x08:
                                     case 0x09:
-                                        *((opc >> 0 & 1) == cpu->spsel ? &cpu->sp : &cpu->altsp) = val >> 0 & ~3;
+                                        *((opc >> 0 & 1) == cpu->spsel ? &cpu->sp : &cpu->altsp) = val & ~3;
                                         break;
                                     case 0x10:
                                         cpu->pm = val >> 0 & 1;
@@ -1251,6 +1286,7 @@ void arm_cpu_execute(arm_t *arm) {
                                 break;
                             case 0x3B: // Miscellaneous control instructions
                                 arm_cpu_tick(arm, 1);
+                                arm_cpu_flush_pipeline(cpu, arm_cpu_curr_pc(cpu));
                                 switch (opc >> 4 & 0xF) {
                                     case 4: // Data Synchronization Barrier
                                         break;
@@ -1303,13 +1339,14 @@ void arm_cpu_execute(arm_t *arm) {
                         break;
                     case 5: // Branch with Link
                         arm_cpu_tick(arm, 1);
-                        cpu->lr = cpu->pc - 1;
+                        cpu->lr = arm_cpu_curr_pc(cpu) + 1;
                         val = (opc >> 2 & UINT32_C(0x01000000)) |
                               (~(opc >> 3 ^ opc << 10) & UINT32_C(0x00800000)) |
                               (~(opc >> 4 ^ opc << 11) & UINT32_C(0x00400000)) |
                               (opc >> 4 & UINT32_C(0x003FF000)) |
                               (opc << 1 & UINT32_C(0x00000FFE));
-                        cpu->pc += sign_extend(val, 25);
+                        val = arm_cpu_curr_pc(cpu) + sign_extend(val, 25);
+                        arm_cpu_flush_pipeline(cpu, val);
                         break;
                 }
             } else { // UNDEFINED 32-bit Thumb instruction

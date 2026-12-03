@@ -34,8 +34,9 @@ typedef union arm_cpu {
     uint32_t r[16];
     struct {
         uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, ip, sp, lr, pc, altsp;
+        uint32_t prefetch;
         uint64_t active;
-        bool v, c, z, n, pm, spsel, exc, wfi, svc_pending;
+        bool v, c, z, n, pm, spsel, exc, wfi, svc_pending, have_prefetch;
         arm_systick_t systick;
         arm_nvic_t nvic;
         arm_scb_t scb;

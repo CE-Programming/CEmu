@@ -1216,7 +1216,7 @@ static void test_arm_remote_debug_control(void) {
     registers.registers[0] = UINT32_C(0x12345678);
     registers.registers[15] = address;
     registers.xpsr = UINT32_C(0xA1000000);
-    CHECK(arm_debug_set_registers(arm, &registers) &&
+    CHECK(arm_debug_set_registers(arm, &registers, true) &&
               arm_debug_get_registers(arm, &registers),
           "remote debugger writes the ARM register file");
     CHECK(registers.registers[0] == UINT32_C(0x12345678) &&

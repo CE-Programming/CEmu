@@ -363,7 +363,7 @@ void ArmGdbServer::processPacket(const QByteArray &packet) {
             if (index < 16) registers.registers[index] = value;
             else registers.xpsr = value;
         }
-        if (!valid || !arm_debug_set_registers(arm, &registers)) sendError();
+        if (!valid || !arm_debug_set_registers(arm, &registers, true)) sendError();
         else sendPacket("OK");
     } else if (packet.startsWith('p')) {
         quint32 index = 0;
@@ -388,7 +388,7 @@ void ArmGdbServer::processPacket(const QByteArray &packet) {
         }
         if (index < 16) registers.registers[index] = value;
         else registers.xpsr = value;
-        if (!arm_debug_set_registers(arm, &registers)) sendError();
+        if (!arm_debug_set_registers(arm, &registers, index == 15)) sendError();
         else sendPacket("OK");
     } else if (packet.startsWith('m')) {
         quint32 address = 0, length = 0;
@@ -497,7 +497,7 @@ bool ArmGdbServer::setProgramCounter(arm_t *arm, quint32 address) {
     arm_debug_registers_t registers{};
     if (!ensureAttached(arm) || !arm_debug_get_registers(arm, &registers)) return false;
     registers.registers[15] = address;
-    return arm_debug_set_registers(arm, &registers);
+    return arm_debug_set_registers(arm, &registers, true);
 }
 
 void ArmGdbServer::resume(arm_t *arm, bool step, const QByteArray &address) {
