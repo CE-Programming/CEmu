@@ -75,6 +75,38 @@ void arm_mem_update_pending(arm_t *arm) {
     }
 }
 
+/* Access the cached NVM region at the given address,
+ * updating cache tags and causing wait states as needed.
+ */
+static void arm_nvm_touch_cache(arm_t *arm, uint32_t addr) {
+    uint8_t wait_states;
+    if (unlikely(arm->mem.nvmctrl.CTRLB.bit.CACHEDIS)) {
+        wait_states = arm->mem.nvmctrl.CTRLB.bit.RWS;
+    } else {
+        uint32_t idx = (addr / NVM_CACHE_LINE_SIZE) % NVM_CACHE_LINES;
+        uint32_t tag = addr & -NVM_CACHE_LINE_SIZE;
+        bool miss = arm->mem.nvm_cache_tags[idx] != tag;
+        arm->mem.nvm_cache_tags[idx] = tag;
+        wait_states = arm->mem.nvm_cache_wait_states[miss];
+    }
+    arm_cpu_tick(arm, wait_states);
+}
+
+/* Invalidates cache lines containing data in [addr, addr+size).
+ * Addr must be aligned to size, and size should be at least FLASH_PAGE_SIZE.
+ */
+static void arm_nvm_invalidate_cache_region(arm_mem_t *mem, uint32_t addr, uint32_t size) {
+    for (size_t idx = 0; idx < NVM_CACHE_LINES; idx++) {
+        if ((mem->nvm_cache_tags[idx] & -size) == addr) {
+            mem->nvm_cache_tags[idx] = UINT32_MAX;
+        }
+    }
+}
+
+static void arm_nvm_invalidate_cache_all(arm_mem_t *mem) {
+    memset(&mem->nvm_cache_tags, ~0, sizeof(mem->nvm_cache_tags));
+}
+
 static uint16_t arm_nvm_region_lock_mask(NVMCTRL_Type *nvmctrl) {
     return 1 << (nvmctrl->ADDR.bit.ADDR << 1) / FLASH_REGION_SIZE;
 }
@@ -102,9 +134,10 @@ static void arm_nvm_clear_page_buffer(arm_mem_t *mem) {
 
 static void arm_nvm_erase_row(arm_t *arm) {
     if (likely(arm_nvm_region_lock_check(arm))) {
-        memset(&arm->mem.nvm[(arm->mem.nvmctrl.ADDR.bit.ADDR << 1 &
-                              (FLASH_SIZE - 1) & -FLASH_ROW_SIZE) >> 2],
-               ~0, FLASH_ROW_SIZE);
+        uint32_t addr = arm->mem.nvmctrl.ADDR.bit.ADDR << 1 &
+                        (FLASH_SIZE - 1) & -FLASH_ROW_SIZE;
+        memset(&arm->mem.nvm[addr >> 2], ~0, FLASH_ROW_SIZE);
+        arm_nvm_invalidate_cache_region(&arm->mem, addr, FLASH_ROW_SIZE);
     }
 }
 
@@ -116,11 +149,13 @@ static void arm_nvm_erase_aux_row(arm_t *arm) {
 
 static void arm_nvm_write_page(arm_t *arm) {
     if (likely(arm_nvm_region_lock_check(arm))) {
-        uint32_t idx = (arm->mem.nvmctrl.ADDR.bit.ADDR << 1 &
-                        (FLASH_SIZE - 1) & -FLASH_PAGE_SIZE) >> 2;
+        uint32_t addr = arm->mem.nvmctrl.ADDR.bit.ADDR << 1 &
+                        (FLASH_SIZE - 1) & -FLASH_PAGE_SIZE;
+        uint32_t idx = addr >> 2;
         for (uint32_t off = 0; off != FLASH_PAGE_SIZE >> 2; ++off) {
             arm->mem.nvm[idx + off] &= arm->mem.pb[off];
         }
+        arm_nvm_invalidate_cache_region(&arm->mem, addr, FLASH_PAGE_SIZE);
     }
     arm_nvm_clear_page_buffer(&arm->mem);
 }
@@ -333,6 +368,8 @@ void arm_mem_destroy(arm_mem_t *mem) {
 
 void arm_mem_reset(arm_mem_t *mem, uint8_t rcause) {
     arm_nvm_clear_page_buffer(mem);
+    arm_nvm_invalidate_cache_all(mem);
+    memset(&mem->nvm_cache_wait_states, 0, sizeof(mem->nvm_cache_wait_states));
     memset(&mem->pm, 0, sizeof(mem->pm));
     memset(&mem->gclk, 0, sizeof(mem->gclk));
     memset(&mem->nvmctrl, 0, sizeof(mem->nvmctrl));
@@ -341,6 +378,7 @@ void arm_mem_reset(arm_mem_t *mem, uint8_t rcause) {
     mem->pm.APBBMASK.reg = PM_APBBMASK_RESETVALUE;
     mem->pm.APBCMASK.reg = PM_APBCMASK_RESETVALUE;
     mem->pm.RCAUSE.reg = rcause;
+    mem->nvmctrl.CTRLB.reg = NVMCTRL_CTRLB_RESETVALUE;
     mem->nvmctrl.INTFLAG.bit.READY = true;
     mem->nvmctrl.LOCK.reg = NVMCTRL_LOCK_LOCK_Msk;
     for (uint8_t idx = 0; idx != SERCOM_INST_NUM; ++idx) {
@@ -371,6 +409,9 @@ static uint32_t arm_mem_load_any(arm_t *arm, uint32_t addr, bool *peek_valid) {
     assert(!(addr & 3) &&
            "Address should be aligned");
     if (likely(addr - FLASH_ADDR < FLASH_SIZE)) { // Internal Flash
+        if (likely(!peek_valid)) {
+            arm_nvm_touch_cache(arm, addr - FLASH_ADDR);
+        }
         return arm->mem.nvm[(addr - FLASH_ADDR) >> 2];
     } else if (likely(addr - HMCRAMC0_ADDR < HMCRAMC0_SIZE)) { // Internal SRAM
         return arm->mem.ram[(addr - HMCRAMC0_ADDR) >> 2];
@@ -1088,6 +1129,7 @@ static void arm_mem_store_any(arm_t *arm, uint32_t val, uint32_t mask, uint32_t 
                             case NVMCTRL_CTRLA_CMD_SSB:
                                 break;
                             case NVMCTRL_CTRLA_CMD_INVALL:
+                                arm_nvm_invalidate_cache_all(&arm->mem);
                                 return;
                         }
                     }
@@ -1100,6 +1142,13 @@ static void arm_mem_store_any(arm_t *arm, uint32_t val, uint32_t mask, uint32_t 
                 }
                 case NVMCTRL_CTRLB_OFFSET >> 2:
                     nvmctrl->CTRLB.reg = ((nvmctrl->CTRLB.reg & mask) | val) & NVMCTRL_CTRLB_MASK;
+                    arm->mem.nvm_cache_wait_states[0] = 0;
+                    arm->mem.nvm_cache_wait_states[1] = nvmctrl->CTRLB.bit.RWS;
+                    if (nvmctrl->CTRLB.bit.READMODE == NVMCTRL_CTRLB_READMODE_LOW_POWER_Val) {
+                        arm->mem.nvm_cache_wait_states[1]++;
+                    } else if (nvmctrl->CTRLB.bit.READMODE == NVMCTRL_CTRLB_READMODE_DETERMINISTIC_Val) {
+                        arm->mem.nvm_cache_wait_states[0] = arm->mem.nvm_cache_wait_states[1];
+                    }
                     return;
                 case NVMCTRL_PARAM_OFFSET >> 2:
                     return;

@@ -50,6 +50,7 @@ extern "C" {
 void arm_cpu_reset(arm_t *arm);
 bool arm_cpu_exception(arm_t *arm, arm_exception_number_t type);
 void arm_cpu_execute(arm_t *arm);
+void arm_cpu_tick(arm_t *arm, uint8_t cycles);
 
 #ifdef __cplusplus
 }

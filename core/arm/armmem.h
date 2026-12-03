@@ -110,8 +110,13 @@ typedef union {
          SERCOM_USART_Type          USART;    /**< \brief Offset: 0x00 USART Mode */
 } SERCOM_Type;
 
+#define NVM_CACHE_LINES 8
+#define NVM_CACHE_LINE_SIZE 8
+
 typedef struct arm_mem {
     uint32_t *ram, *nvm, pb[FLASH_PAGE_SIZE >> 2], aux[FLASH_USER_PAGE_SIZE >> 2];
+    uint32_t nvm_cache_tags[NVM_CACHE_LINES];
+    uint8_t nvm_cache_wait_states[2]; /**< \brief Wait states for hit and miss */
     PM_Type pm;
     GCLK_Type gclk;
     NVMCTRL_Type nvmctrl;

@@ -456,7 +456,7 @@ static int16_t arm_revsh(uint32_t x) {
            (x << 8 & UINT32_C(0x0000FF00));
 }
 
-static void arm_cpu_tick(arm_t *arm, uint8_t cycles) {
+void arm_cpu_tick(arm_t *arm, uint8_t cycles) {
     arm->cycles += cycles;
     arm_systick_t *systick = &arm->cpu.systick;
     while (cycles-- && likely(systick->ctrl & SysTick_CTRL_ENABLE_Msk)) {
