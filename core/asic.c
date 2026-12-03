@@ -1,5 +1,6 @@
 #include "asic.h"
 #include "cpu.h"
+#include "coproc.h"
 #include "misc.h"
 #include "mem.h"
 #include "lcd.h"
@@ -20,6 +21,8 @@
 #include "realclock.h"
 #include "defines.h"
 #include "cert.h"
+#include "arm/armcpu.h"
+#include "arm/armmem.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -84,6 +87,7 @@ static void plug_devices(void) {
     add_reset_proc(panel_reset);
     add_reset_proc(spi_reset);
     add_reset_proc(uart_reset);
+    add_reset_proc(coproc_reset);
 
     gui_console_printf("[CEmu] Initialized Advanced Peripheral Bus...\n");
 }
@@ -147,6 +151,7 @@ void asic_init(void) {
 }
 
 void asic_free(void) {
+    coproc_free();
     usb_plug_device(0, NULL, NULL, NULL);
     lcd_free();
     mem_free();
@@ -185,7 +190,7 @@ void set_cpu_clock(uint32_t new_rate) {
    sched_set_clock(CLOCK_CPU, new_rate);
 }
 
-bool asic_restore(FILE *image) {
+bool asic_restore(FILE *image, bool hasCoprocState) {
     if (fread(&asic, offsetof(asic_state_t, im2), 1, image) != 1) {
         return false;
     }
@@ -208,12 +213,18 @@ bool asic_restore(FILE *image) {
      && panel_restore(image)
      && spi_restore(image)
      && uart_restore(image)
-     && sched_restore(image)
-     && fgetc(image) == EOF)
+     && sched_restore(image))
     {
         bool python = asic.python;
         (void)report_reset(asic.revision, asic.device, &python);
-        return true;
+        if (hasCoprocState) {
+            return coproc_restore(image) && fgetc(image) == EOF;
+        }
+        /* Legacy images do not contain coprocessor state. Start the bundled
+         * free bootloader so the installed Python App can populate its flash. */
+        coproc_free();
+        coproc_reset();
+        return fgetc(image) == EOF;
     }
     return false;
 }
@@ -238,5 +249,6 @@ bool asic_save(FILE *image) {
            && panel_save(image)
            && spi_save(image)
            && uart_save(image)
-           && sched_save(image);
+           && sched_save(image)
+           && coproc_save(image);
 }

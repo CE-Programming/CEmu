@@ -5,6 +5,7 @@
 #include "utils.h"
 #include "keypad/qtkeypadbridge.h"
 
+#include "../../core/coproc.h"
 #include "../../core/cpu.h"
 #include "../../core/emu.h"
 #include "../../core/keypad.h"
@@ -92,6 +93,7 @@ const QString MainWindow::SETTING_SLOT_NAMES                = QStringLiteral("Sl
 const QString MainWindow::SETTING_SLOT_PATHS                = QStringLiteral("Slot/paths");
 const QString MainWindow::SETTING_IMAGE_PATH                = QStringLiteral("image_path");
 const QString MainWindow::SETTING_ROM_PATH                  = QStringLiteral("rom_path");
+const QString MainWindow::SETTING_ARM_ROM_PATH              = QStringLiteral("arm_rom_path");
 const QString MainWindow::SETTING_STATUS_INTERVAL           = QStringLiteral("status_interval");
 const QString MainWindow::SETTING_FIRST_RUN                 = QStringLiteral("first_run");
 const QString MainWindow::SETTING_UI_EDIT_MODE              = QStringLiteral("ui_edit_mode");
@@ -147,9 +149,10 @@ void MainWindow::setPortable(bool state) {
     // Get all new paths, in absolute
     const QString newConfigPath = QFileInfo((state ? dir.path() : configPath) + SETTING_DEFAULT_CONFIG_FILE).absoluteFilePath();
     const QString newConfigDirPath = QDir::cleanPath(QFileInfo(newConfigPath).absolutePath());
+    QString newRomPath = m_pathRom; // No change here
+    QString newArmRomPath = m_pathArmRom; // No change here
     QString newDebugPath = newConfigDirPath + SETTING_DEFAULT_DEBUG_FILE;
     QString newImagePath = newConfigDirPath + SETTING_DEFAULT_IMAGE_FILE;
-    QString newRomPath = m_pathRom; // No change here
 
     // Update the FS (still using absolute paths)
     QFile(m_pathConfig).copy(newConfigPath);
@@ -174,9 +177,10 @@ void MainWindow::setPortable(bool state) {
 
     // Update new QSettings (memory + FS)
     m_config = new QSettings(newConfigPath, QSettings::IniFormat); // Path is absolute
+    m_config->setValue(SETTING_ROM_PATH, newRomPath);
+    m_config->setValue(SETTING_ARM_ROM_PATH, newArmRomPath);
     m_config->setValue(SETTING_DEBUGGER_IMAGE_PATH, newDebugPath);
     m_config->setValue(SETTING_IMAGE_PATH, newImagePath);
-    m_config->setValue(SETTING_ROM_PATH, newRomPath);
     m_config->sync();
 
     ui->pathDebug->setText(newDebugPath);
@@ -468,6 +472,40 @@ void MainWindow::setCalcSkinTopFromType(bool python) const {
             break;
     }
     ui->calcSkinTop->setStyleSheet(".QFrame { border-image: url(:/skin/resources/skin/" + fileName + ") 0 0 0 0 stretch stretch; }");
+}
+
+void MainWindow::setArmRom() {
+    const QString path = QFileDialog::getOpenFileName(this, tr("Set ARM Flash Override"),
+                                                      m_dir.absolutePath(),
+                                                      tr("Flash images (*.bin *.rom);;All files (*.*)"));
+    if (!path.isEmpty()) {
+        m_pathArmRom = path;
+        m_dir = QFileInfo(path).absoluteDir();
+        m_config->setValue(SETTING_ARM_ROM_PATH, path);
+        ui->pathArmRom->setText(path);
+        ui->buttonClearArmRom->setEnabled(true);
+        if (guiEmuValid) {
+            loadArmRomOverride(path);
+        }
+    }
+}
+
+bool MainWindow::loadArmRomOverride(const QString &path) {
+    if (path.isEmpty() || !coproc_load(path.toUtf8().constData())) {
+        return false;
+    }
+    QMessageBox::warning(this, MSG_WARNING,
+                         tr("An external ARM flash image was loaded successfully.\n\n"
+                            "After the Python app finishes flashing the ARM firmware, "
+                            "quit and relaunch the Python app before using it."));
+    return true;
+}
+
+void MainWindow::clearArmRom() {
+    m_pathArmRom.clear();
+    m_config->remove(SETTING_ARM_ROM_PATH);
+    ui->pathArmRom->clear();
+    ui->buttonClearArmRom->setEnabled(false);
 }
 
 void MainWindow::setImagePath() {

@@ -58,6 +58,7 @@ _Note that Release builds have an update checking feature, which is disabled in 
 * TI-Basic program debugger with line-by-line stepping
 * Recent files list with ability to quickly resend
 * Cycle counter for benchmarking/profiling
+* [Remote GDB debugging](docs/arm-gdb.md) for the Python ARM coprocessor
 * Emulation of DMA and SPI (for optimal accuracy)
 * Misc. emulation (backlight, battery...)
 * "Autotester" (automated unit testing, light scripting)
@@ -85,6 +86,6 @@ We also welcome more translations. Qt Linguist is a great tool for that (here's 
 
 ## License
 CEmu is licensed under the [GPLv3](LICENSE).  
-_Acknowledgements_: Some CEmu parts are, directly, modified, or inspired, from [z80e](https://github.com/KnightOS/z80e), [Firebird](https://github.com/nspire-emus/firebird), [libtifiles](https://github.com/debrouxl/tilibs), [tivars_lib_cpp](https://github.com/adriweb/tivars_lib_cpp), [KDMacTouchBar](https://github.com/KDAB/KDMacTouchBar), and FatCow's ["Farm-Fresh Web Icons"](http://www.fatcow.com/free-icons).  
+_Acknowledgements_: Some CEmu parts are, directly, modified, or inspired, from [z80e](https://github.com/KnightOS/z80e), [Firebird](https://github.com/nspire-emus/firebird), [libtifiles](https://github.com/debrouxl/tilibs), [tivars_lib_cpp](https://github.com/adriweb/tivars_lib_cpp), [KDMacTouchBar](https://github.com/KDAB/KDMacTouchBar), [TinyCThread](https://github.com/gyrovorbis/tinycthread) (_gyrovorbis_'s fork), ATMEL's [CMSIS & SAMD21A resources](core/arm/README.md), and FatCow's ["Farm-Fresh Web Icons"](http://www.fatcow.com/free-icons).  
 Lua scripting uses [Sol2](https://github.com/ThePhD/sol2).
 The complete licensing information is available in the [LICENSE](LICENSE) file.

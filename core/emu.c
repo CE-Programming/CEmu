@@ -3,6 +3,7 @@
 #include "asic.h"
 #include "cpu.h"
 #include "cert.h"
+#include "coproc.h"
 #include "keypad.h"
 #include "os/os.h"
 #include "defines.h"
@@ -19,7 +20,8 @@
 #include <emscripten.h>
 #endif
 
-#define IMAGE_VERSION 0xCECE001C
+#define IMAGE_VERSION        UINT32_C(0xCECE001D)
+#define IMAGE_VERSION_LEGACY UINT32_C(0xCECE001C)
 
 void EMSCRIPTEN_KEEPALIVE emu_exit(void) {
     cpu_set_signal(CPU_SIGNAL_EXIT);
@@ -77,7 +79,7 @@ emu_state_t emu_load(emu_data_t type, const char *path) {
 
         if (fread(&version, sizeof(version), 1, file) != 1) goto rerr;
 
-        if (version != IMAGE_VERSION) {
+        if (version != IMAGE_VERSION && version != IMAGE_VERSION_LEGACY) {
             gui_console_err_printf("[CEmu] Error in versioning.\n");
             goto rerr;
         }
@@ -85,7 +87,7 @@ emu_state_t emu_load(emu_data_t type, const char *path) {
         asic_free();
         asic_init();
 
-        if (!asic_restore(file)) {
+        if (!asic_restore(file, version == IMAGE_VERSION)) {
             gui_console_err_printf("[CEmu] Error reading image.\n");
             goto rerr;
         }
@@ -101,6 +103,7 @@ emu_state_t emu_load(emu_data_t type, const char *path) {
         const uint8_t *data;
         uint32_t outer_field_size;
         uint32_t data_field_size;
+        ti_model_t model_id = TIMODEL_8384CE;
         emu_device_t device_type = TI84PCE;
         uint32_t offset;
         size_t size;
@@ -160,8 +163,8 @@ emu_state_t emu_load(emu_data_t type, const char *path) {
 
             /* Inner 0x801(0) field: calculator model */
             if (cert_field_get(outer, outer_field_size, &field_type, &data, &data_field_size)) break;
-            if (field_type != 0x8012 || (data[0] != 0x13 && data[0] != 0x15)) break;
-            const enum { MODEL_8384CE=0x13, MODEL_82AEP=0x15 } model_id = data[0];
+            if (field_type != 0x8012 || (data[0] != TIMODEL_8384CE && data[0] != TIMODEL_82AEP)) break;
+            model_id = (ti_model_t)data[0];
 
             /* Inner 0x802(0) field: skip. */
             data_field_size = outer_field_size - (data + data_field_size - outer);
@@ -198,21 +201,26 @@ emu_state_t emu_load(emu_data_t type, const char *path) {
             if (data[1] != 0 && data[1] != 1) break;
             const enum { DEVICE_84PCE=0, DEVICE_83PCE=1 } device_id = data[1];
 
-            gui_console_printf("[CEmu] Info from cert: Device type = 0x%02X (%s). Model = 0x%02X (%s).\n",
-                               device_id, (device_id == DEVICE_84PCE) ? "84+CE-like" : "83PCE-like",
-                               model_id, (model_id == MODEL_8384CE) ? "CE" : "82AEP");
-
-            if (model_id == MODEL_82AEP && device_id == DEVICE_83PCE) {
+            if (model_id == TIMODEL_82AEP && device_id == DEVICE_83PCE) {
                 device_type = TI82AEP;
                 gotType = true;
-            } else if (model_id == MODEL_8384CE && device_id == DEVICE_84PCE) {
+            } else if (model_id == TIMODEL_8384CE && device_id == DEVICE_84PCE) {
                 device_type = TI84PCE;
                 gotType = true;
-            } else if (model_id == MODEL_8384CE && device_id == DEVICE_83PCE) {
+            } else if (model_id == TIMODEL_8384CE && device_id == DEVICE_83PCE) {
                 device_type = TI83PCE;
                 gotType = true;
             } else {
                 gui_console_err_printf("[CEmu] Got model<->device discrepency!?\n");
+            }
+
+            {
+                static const uint16_t python_path[] = { 0x0330, 0x0430 };
+                bool isPython = !cert_field_find_path(mem.flash.block + 0x3B0001, SIZE_FLASH_SECTOR_64K, python_path, 2, NULL, NULL);
+                gui_console_printf("[CEmu] Info from cert: Device type = 0x%02X (%s). Model = 0x%02X (%s). Is Python? %s.\n",
+                                   device_id, (device_id == DEVICE_84PCE) ? "84+CE-like" : "83PCE-like",
+                                   model_id, (model_id == TIMODEL_8384CE) ? "CE" : "82AEP",
+                                   isPython ? "Yes" : "No");
             }
 
             gui_console_printf("[CEmu] Loaded ROM Image.\n");
@@ -274,8 +282,9 @@ rerr:
     return state;
 }
 
-void emu_run(uint64_t ticks) {
+static bool emu_run_slice(uint64_t ticks) {
     uint8_t signals;
+    bool stopped = false;
     sched.run_event_triggered = false;
     sched_repeat(SCHED_RUN, ticks);
     while (!((signals = cpu_clear_signals()) & CPU_SIGNAL_EXIT)) {
@@ -289,6 +298,7 @@ void emu_run(uint64_t ticks) {
         if (signals & CPU_SIGNAL_RESET) {
             gui_console_printf("[CEmu] Reset triggered.\n");
             asic_reset();
+            stopped = true;
 #ifdef DEBUG_SUPPORT
             gui_debug_open(DBG_READY, 0);
 #endif
@@ -298,6 +308,23 @@ void emu_run(uint64_t ticks) {
         }
         cpu_execute();
     }
+    return stopped || (signals & CPU_SIGNAL_EXIT);
+}
+
+void emu_run(uint64_t ticks) {
+    if (!ticks) {
+        (void)emu_run_slice(0);
+        coproc_advance();
+        return;
+    }
+    do {
+        if (emu_run_slice(1)) {
+            break;
+        }
+        /* CLOCK_RUN is normally 1 kHz. Refreshing the limit after each tick
+         * lets the worker catch up concurrently without running ahead. */
+        coproc_advance();
+    } while (--ticks);
 }
 
 bool emu_set_run_rate(uint32_t rate) {

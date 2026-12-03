@@ -51,6 +51,10 @@ class QObject;
 QT_END_NAMESPACE
 
 class BasicEditor;
+#ifdef COPROC_DEBUG_SUPPORT
+class ArmDebugger;
+class ArmGdbServer;
+#endif
 
 #ifdef LIBUSB_SUPPORT
 # include <libusb.h>
@@ -508,6 +512,9 @@ private:
 
     // settings
     void setRom(const QString &path);
+    void setArmRom();
+    bool loadArmRomOverride(const QString &path);
+    void clearArmRom();
     void setImagePath();
     void setCalcId();
     void setFocusSetting(bool state);
@@ -649,6 +656,12 @@ private:
     void optUsb(CEmuOpts &o);
     void optLoadFiles(CEmuOpts &o);
     void optAttemptLoad(CEmuOpts &o);
+#ifdef COPROC_DEBUG_SUPPORT
+    bool ensureArmGdbServer();
+    bool startArmGdbServer(quint16 port);
+    void showArmGdbServerSettings(QWidget *parent);
+    void showArmDebugger();
+#endif
 
     // lcd
     void lcdUpdate(double emuFps);
@@ -814,6 +827,10 @@ private:
     QAction *m_actionToggleUI;
     QAction *m_actionAddMemory;
     QAction *m_actionAddVisualizer;
+#ifdef COPROC_DEBUG_SUPPORT
+    QAction *m_actionArmDebugger = nullptr;
+    QAction *m_actionArmGdbServer = nullptr;
+#endif
 
     QIcon m_iconRun, m_iconStop;
     QIcon m_iconSave, m_iconLoad;
@@ -881,6 +898,7 @@ private:
     QPointer<HexWidget> m_memWidget = nullptr;
 
     QString m_pathRom;
+    QString m_pathArmRom;
     QString m_pathRam;
     QString m_pathImage;
     QTimer m_timerEmu;
@@ -992,6 +1010,7 @@ private:
     static const QString SETTING_SLOT_PATHS;
     static const QString SETTING_IMAGE_PATH;
     static const QString SETTING_ROM_PATH;
+    static const QString SETTING_ARM_ROM_PATH;
     static const QString SETTING_STATUS_INTERVAL;
     static const QString SETTING_FIRST_RUN;
     static const QString SETTING_UI_EDIT_MODE;
@@ -1119,6 +1138,11 @@ private:
     uint16_t m_usbLangId = 0x0409;
 #endif
     QButtonGroup *m_usbConnectGroup = nullptr;
+#ifdef COPROC_DEBUG_SUPPORT
+    ArmDebugger *m_armDebugger = nullptr;
+    ArmGdbServer *m_armGdbServer = nullptr;
+    quint16 m_armGdbPort = 0;
+#endif
 
 #ifdef _WIN32
     QAction *actionToggleConsole;

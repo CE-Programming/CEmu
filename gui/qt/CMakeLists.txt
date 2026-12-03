@@ -6,6 +6,10 @@ if(APPLE)
 endif()
 
 option(DEPS_RELEASE_ONLY "Build only release versions of vcpkg dependencies" OFF)
+option(COPROC_DEBUG_SUPPORT "Build ARM coprocessor debugging support" ON)
+if(COPROC_DEBUG_SUPPORT)
+    list(APPEND VCPKG_MANIFEST_FEATURES arm-debugger)
+endif()
 
 if(DEPS_RELEASE_ONLY)
     if(NOT DEFINED VCPKG_TARGET_TRIPLET)
@@ -87,6 +91,14 @@ endif()
 qt_add_resources(CEmu_Resources resources.qrc)
 
 set(CEmu_Sources
+    ../../core/arm/free_bootloader_image.h
+    ../../core/arm/arm.c ../../core/arm/arm.h
+    ../../core/arm/armcpu.c ../../core/arm/armcpu.h
+    ../../core/arm/armmem.c ../../core/arm/armmem.h
+    ../../core/arm/armstate.h
+    ../../core/arm/spscqueue.c ../../core/arm/spscqueue.h
+    ../../core/arm/sync.c ../../core/arm/sync.h
+    ../../core/arm/threading.h
     ../../core/asic.c ../../core/asic.h
     ../../core/atomics.h
     ../../core/backlight.c ../../core/backlight.h
@@ -94,6 +106,7 @@ set(CEmu_Sources
     ../../core/bus.c ../../core/bus.h
     ../../core/cert.c ../../core/cert.h
     ../../core/control.c ../../core/control.h
+    ../../core/coproc.c ../../core/coproc.h
     ../../core/cpu.c ../../core/cpu.h
     ../../core/debug/debug.c ../../core/debug/debug.h
     ../../core/debug/zdis/zdis.c ../../core/debug/zdis/zdis.h
@@ -175,7 +188,33 @@ set(CEmu_Sources
     ${CEmu_Resources}
 )
 
+if(COPROC_DEBUG_SUPPORT)
+    list(APPEND CEmu_Sources
+        armdebugger.cpp armdebugger.h
+        armdisassemblywidget.cpp armdisassemblywidget.h
+        armgdbclient.cpp armgdbclient.h
+        armgdbserver.cpp armgdbserver.h
+    )
+endif()
+
+include(CheckCSourceCompiles)
+check_c_source_compiles("
+	#include <threads.h>
+	#include <stdatomic.h>
+	int main(void) { thrd_t thread; mtx_t mutex; tss_t tss; return 0; }
+	" HAVE_C11_THREADS)
+if (HAVE_C11_THREADS)
+    add_definitions(-DHAVE_C11_THREADS)
+else()
+    message(WARNING "C11 <threads.h> not supported, using tinycthread library as fallback")
+    set(CEmu_Sources ${CEmu_Sources} ../../core/arm/tinycthread.c ../../core/arm/tinycthread.h)
+endif()
+
 qt_add_executable(CEmu ${MAYBE_MACOSX_BUNDLE} ${CEmu_Sources})
+
+target_include_directories(CEmu PRIVATE
+    ../../core/arm/CMSIS/Core/Include
+)
 
 # TODO better, see https://stackoverflow.com/a/21028226/378298
 execute_process(
@@ -211,6 +250,18 @@ target_compile_definitions(CEmu PRIVATE
     MULTITHREAD
     TH_GDB_SUPPORT=1
 )
+
+if(COPROC_DEBUG_SUPPORT)
+    target_compile_definitions(CEmu PRIVATE COPROC_DEBUG_SUPPORT)
+    find_package(capstone CONFIG REQUIRED)
+    target_include_directories(CEmu SYSTEM PRIVATE "${capstone_INCLUDE_DIR}/capstone")
+    target_link_libraries(CEmu PRIVATE capstone::capstone)
+    qt_add_resources(CEmu capstone_notices
+        PREFIX "/licenses"
+        BASE resources/licenses
+        FILES resources/licenses/capstone.txt resources/licenses/capstone-llvm.txt
+    )
+endif()
 
 if(CYGWIN OR NOT WIN32)
     include(CheckSymbolExists)

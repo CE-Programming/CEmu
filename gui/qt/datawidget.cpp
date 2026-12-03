@@ -1,6 +1,6 @@
 #include "datawidget.h"
+#include "debugger/disasm.h"
 #include "utils.h"
-#include "mainwindow.h"
 
 #include <QtWidgets/QApplication>
 #include <QStringView>
@@ -29,11 +29,16 @@ namespace {
         "NZ"_L1, "Z"_L1, "NC"_L1, "C"_L1,
         "PO"_L1, "PE"_L1, "P"_L1, "M"_L1
     };
+
+    const QRegularExpression thumbImmediate(
+        QStringLiteral(R"((?<!\w)#?[+-]?(?:0x[0-9a-f]+|[0-9]+)\b)"),
+        QRegularExpression::CaseInsensitiveOption);
 }
 
-DataWidget::DataWidget(QWidget *parent) : QPlainTextEdit{parent} {
-    moveable = false;
-    highlighter = new AsmHighlighter(document());
+DataWidget::DataWidget(QWidget *parent) : DataWidget(parent, AsmSyntax::Ez80) {}
+
+DataWidget::DataWidget(QWidget *parent, AsmSyntax syntax) : QPlainTextEdit{parent},
+    moveable(false), m_syntax(syntax), highlighter(new AsmHighlighter(document(), syntax)) {
     QFont font = this->font();
     font.setStyleHint(QFont::TypeWriter);
     setFont(font);
@@ -47,7 +52,7 @@ void DataWidget::updateDarkMode() {
     }
     updateAllHighlights();
     delete highlighter;
-    highlighter = new AsmHighlighter(document());
+    highlighter = new AsmHighlighter(document(), m_syntax);
 }
 
 void DataWidget::clearAllHighlights() {
@@ -58,13 +63,20 @@ void DataWidget::clearAllHighlights() {
 
     highlights.clear();
     updateAllHighlights();
-    delete highlighter;
-    highlighter = new AsmHighlighter(document());
+    if (m_syntax == AsmSyntax::Ez80) {
+        delete highlighter;
+        highlighter = new AsmHighlighter(document(), m_syntax);
+    }
+}
+
+void DataWidget::rehighlightSyntax() {
+    highlighter->rehighlight();
 }
 
 void DataWidget::updateAllHighlights() {
     setExtraSelections(highlights);
-    connect(this, &DataWidget::cursorPositionChanged, this, &DataWidget::highlightCurrentLine);
+    connect(this, &DataWidget::cursorPositionChanged, this, &DataWidget::highlightCurrentLine,
+            Qt::UniqueConnection);
 }
 
 QString DataWidget::getSelectedAddr() const {
@@ -116,7 +128,7 @@ void DataWidget::highlightCurrentLine() {
         }
         addHighlight(QColor(Qt::yellow).lighter(160), Qt::black);
         setExtraSelections(highlights);
-        if (QApplication::keyboardModifiers().testFlag(Qt::ControlModifier)) {
+        if (m_syntax == AsmSyntax::Ez80 && QApplication::keyboardModifiers().testFlag(Qt::ControlModifier)) {
             bool ok = true;
 
             QTextCursor cursor = textCursor();
@@ -154,7 +166,8 @@ void DataWidget::highlightCurrentLine() {
     }
 }
 
-AsmHighlighter::AsmHighlighter(QTextDocument *parent) : QSyntaxHighlighter(parent) {
+AsmHighlighter::AsmHighlighter(QTextDocument *parent, AsmSyntax syntax)
+    : QSyntaxHighlighter(parent), m_syntax(syntax) {
     HighlightingRule rule;
     bool darkMode = isRunningInDarkMode();
 
@@ -173,17 +186,31 @@ AsmHighlighter::AsmHighlighter(QTextDocument *parent) : QSyntaxHighlighter(paren
     controlFlowFormat.setForeground(QColor("crimson"));
     controlFlowTargetFormat.setForeground(QColor("#dc795d"));
 
+    decimalFormat.setForeground(QColor(darkMode ? "lime" : "green"));
+    registerFormat.setForeground(QColor(darkMode ? "magenta" : "purple"));
+    parenFormat.setForeground(QColor(darkMode ? "lightblue" : "navy"));
+
+    if (m_syntax == AsmSyntax::Thumb) {
+        instructionPattern = QRegularExpression(QStringLiteral(
+            R"(^(0x[0-9a-f]{8}) ([ >])([ X])  ((?:[0-9a-f]{2} ){0,3}[0-9a-f]{2})\s+(\S+))"));
+        highlightingRules.append({thumbImmediate, decimalFormat});
+        highlightingRules.append({QRegularExpression(QStringLiteral(
+            R"(\b(?:r(?:1[0-5]|[0-9])|sb|sl|fp|ip|sp|lr|pc|msp|psp|)"
+            R"([ie]?apsr(?:_nzcvq?)?|[iex]psr|iepsr|primask|basepri(?:_max)?|faultmask|control)\b)"),
+            QRegularExpression::CaseInsensitiveOption), registerFormat});
+        highlightingRules.append({QRegularExpression(QStringLiteral(R"([\[\]{}()])")), parenFormat});
+        return;
+    }
+
     symbolFormat.setFontWeight(disasm.bold_sym ? QFont::DemiBold : QFont::Normal);
     rule.pattern = QRegularExpression("\\b\\w+\\b");
     rule.format = symbolFormat;
     highlightingRules.append(rule);
 
-    decimalFormat.setForeground(QColor(darkMode ? "lime" : "green"));
     rule.pattern = QRegularExpression("\\b\\d+\\b");
     rule.format = decimalFormat;
     highlightingRules.append(rule);
 
-    registerFormat.setForeground(QColor(darkMode ? "magenta" : "purple"));
     rule.pattern = QRegularExpression("\\b([abcdehlirmpz]|af|bc|de|hl|sp|i[xy][hl]?|mb|n[cz]|p[eo])\\b", QRegularExpression::CaseInsensitiveOption);
     rule.format = registerFormat;
     highlightingRules.append(rule);
@@ -193,7 +220,6 @@ AsmHighlighter::AsmHighlighter(QTextDocument *parent) : QSyntaxHighlighter(paren
     rule.format = hexFormat;
     highlightingRules.append(rule);
 
-    parenFormat.setForeground(QColor(darkMode ? "lightblue" : "navy"));
     rule.pattern = QRegularExpression("[()]");
     rule.format = parenFormat;
     highlightingRules.append(rule);
@@ -205,7 +231,43 @@ AsmHighlighter::AsmHighlighter(QTextDocument *parent) : QSyntaxHighlighter(paren
                                                  disasm.bytes ? QStringLiteral("[0-9a-fA-F]+") : QStringLiteral(" ")));
 }
 
+void AsmHighlighter::highlightOperands(const QString &text, qsizetype start) {
+    for (const HighlightingRule &rule : highlightingRules) {
+        auto matches = rule.pattern.globalMatch(text, start);
+        while (matches.hasNext()) {
+            const auto match = matches.next();
+            setFormat(match.capturedStart(), match.capturedLength(), rule.format);
+        }
+    }
+}
+
+void AsmHighlighter::highlightThumbBlock(const QString &text) {
+    const auto row = instructionPattern.match(text);
+    if (!row.hasMatch()) return;
+
+    setFormat(row.capturedStart(1), row.capturedLength(1), addressFormat);
+    setFormat(row.capturedStart(2), row.capturedLength(2), addressFormat);
+    setFormat(row.capturedStart(3), row.capturedLength(3), breakPFormat);
+    setFormat(row.capturedStart(4), row.capturedLength(4), bytesFormat);
+
+    const auto *flow = static_cast<const ThumbControlFlow *>(currentBlockUserData());
+    setFormat(row.capturedStart(5), row.capturedLength(5), flow ? controlFlowFormat : mnemonicFormat);
+    const auto operandStart = row.capturedEnd(5);
+    highlightOperands(text, operandStart);
+    if (flow && flow->direct) {
+        const auto operand = thumbImmediate.match(text, operandStart);
+        if (operand.hasMatch()) {
+            setFormat(operand.capturedStart(), operand.capturedLength(), controlFlowTargetFormat);
+        }
+    }
+}
+
 void AsmHighlighter::highlightBlock(const QString &text) {
+    if (m_syntax == AsmSyntax::Thumb) {
+        highlightThumbBlock(text);
+        return;
+    }
+
     QRegularExpressionMatch match;
     if ((match = labelPattern.match(text)).hasMatch()) {
         setFormat(match.capturedStart(1), match.capturedLength(1), addressFormat);
@@ -229,15 +291,7 @@ void AsmHighlighter::highlightBlock(const QString &text) {
             setFormat(match.capturedStart(6), match.capturedLength(6), controlFlowFormat);
         }
 
-        foreach(const HighlightingRule &rule, highlightingRules) {
-            QRegularExpressionMatchIterator iter = rule.pattern.globalMatch(text, match.capturedEnd());
-            while (iter.hasNext()) {
-                const auto& innerMatch = iter.next();
-                if (innerMatch.hasMatch()) {
-                    setFormat(innerMatch.capturedStart(), innerMatch.capturedLength(), rule.format);
-                }
-            }
-        }
+        highlightOperands(text, match.capturedEnd());
 
         if (!isControlFlow) {
             return;

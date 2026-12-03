@@ -1,4 +1,5 @@
 #include "spi.h"
+#include "coproc.h"
 #include "cpu.h"
 #include "debug/debug.h"
 #include "emu.h"
@@ -30,9 +31,15 @@ static uint8_t null_spi_transfer(uint32_t txData, uint32_t *rxData) {
 
 static void spi_set_device_funcs(void) {
     if (spi.arm) {
-        spi.device_select = null_spi_select;
-        spi.device_peek = null_spi_peek;
-        spi.device_transfer = null_spi_transfer;
+        if (asic.python) {
+            spi.device_select = coproc_spi_select;
+            spi.device_peek = coproc_spi_peek;
+            spi.device_transfer = coproc_spi_transfer;
+        } else {
+            spi.device_select = null_spi_select;
+            spi.device_peek = null_spi_peek;
+            spi.device_transfer = null_spi_transfer;
+        }
     } else {
         spi.device_select = panel_spi_select;
         spi.device_peek = panel_spi_peek;
@@ -91,7 +98,9 @@ static uint32_t spi_next_transfer(void) {
     if (unlikely(spi.deviceBits == 0)) {
         uint32_t rxData = 0;
         spi.deviceBits = spi.device_peek(&rxData);
-        spi.deviceFrame = rxData << (32 - spi.deviceBits);
+        spi.deviceFrame = spi.deviceBits
+                        ? rxData << (32 - spi.deviceBits)
+                        : 0;
     }
 
     uint8_t bitCount = spi.transferBits < spi.deviceBits ? spi.transferBits : spi.deviceBits;
@@ -118,7 +127,9 @@ static void spi_event(enum sched_item_id id) {
         if (spi.deviceBits == 0) {
             uint32_t rxData = 0;
             spi.deviceBits = spi.device_transfer(spi.deviceFrame, &rxData);
-            spi.deviceFrame = rxData << (32 - spi.deviceBits);
+            spi.deviceFrame = spi.deviceBits
+                            ? rxData << (32 - spi.deviceBits)
+                            : 0;
         }
 
         spi.transferBits -= bitCount;

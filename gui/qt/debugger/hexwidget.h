@@ -16,7 +16,8 @@ public:
     virtual ~HexWidget() { }
     void setData(const QByteArray &ba);
     void setDataSize(int size);
-    void setBase(int address);
+    void setBase(quint32 address);
+    void setExternalAddressSpace();
     void setBytesPerLine(int bytes) { m_bytesPerLine = bytes; adjust(); }
     void setAsciiArea(bool area) { m_asciiArea = area; adjust(); }
     void setDimZeroBytes(bool dim);
@@ -31,7 +32,7 @@ public:
     int refreshVisibleData();
     void setLiveRefreshEnabled(bool enabled);
     void setReadOnly(bool readOnly) { m_readOnly = readOnly; }
-    int getBase() const { return m_base; }
+    quint32 getBase() const { return m_base; }
     int getOffset() const { return m_cursorOffset / 2; }
     int getCursorOffset() const { return m_cursorOffset; }
     bool getAsciiArea() const { return m_asciiArea; }
@@ -55,6 +56,7 @@ protected:
 
 signals:
     void focused();
+    void dataEdited();
 
 private slots:
     void adjust();
@@ -80,7 +82,7 @@ private:
     } stack_entry_t;
 
     int m_bytesPerLine = 8;
-    int m_base = 0;
+    quint32 m_base = 0;
 
     int m_charWidth;
     int m_charHeight;
@@ -111,6 +113,7 @@ private:
     int m_selectAnchor = -1;
 
     bool m_scrollable = false;          // fetch bytes from memory on scroll
+    bool m_externalAddressSpace = false; // bytes and addresses supplied by the caller
     bool m_asciiArea = true;            // show character representations
     bool m_scrolled = false;            // scrolled while focused
     bool m_asciiEdit = false;           // editing from the ascii side

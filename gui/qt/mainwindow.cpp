@@ -1,4 +1,8 @@
 ﻿#include "mainwindow.h"
+#ifdef COPROC_DEBUG_SUPPORT
+#include "armdebugger.h"
+#include "armgdbserver.h"
+#endif
 #include "ui_mainwindow.h"
 #include "utils.h"
 #include "sendinghandler.h"
@@ -12,6 +16,7 @@
 #include "../../core/emu.h"
 #include "../../core/asic.h"
 #include "../../core/cpu.h"
+#include "../../core/coproc.h"
 #include "../../core/mem.h"
 #include "../../core/extras.h"
 #include "../../core/keypad.h"
@@ -20,6 +25,7 @@
 #include "../../tests/autotester/autotester.h"
 
 #include <QtCore/QBuffer>
+#include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QLocale>
 #include <QtCore/QProcess>
@@ -33,9 +39,12 @@
 #include <QtGui/QScreen>
 #include <QtGui/QShortcut>
 #include <QtWidgets/QButtonGroup>
+#include <QtWidgets/QDialogButtonBox>
+#include <QtWidgets/QFormLayout>
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QScrollBar>
+#include <QtWidgets/QSpinBox>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QStyle>
 #include <QtGui/QStyleHints>
@@ -47,6 +56,7 @@
 #include <fstream>
 #include <iostream>
 #include <cmath>
+#include <memory>
 #ifdef Q_OS_MACOS
 # include "os/mac/kdmactouchbar.h"
 #endif
@@ -65,6 +75,11 @@ Q_DECLARE_METATYPE(emu_data_t)
 using namespace Qt::StringLiterals;
 
 namespace {
+#ifdef COPROC_DEBUG_SUPPORT
+const QString ArmGdbPortSetting = QStringLiteral("Debugger/arm_gdb_port");
+constexpr int ArmGdbMaxPort = 65535;
+#endif
+
 sol::table luaStringList(sol::table &payload, const QStringList &values) {
     sol::state_view lua(payload.lua_state());
     sol::table result = lua.create_table(static_cast<int>(values.size()), 0);
@@ -487,6 +502,8 @@ MainWindow::MainWindow(CEmuOpts &cliOpts, QWidget *p) : QMainWindow(p), ui(new U
     // other gui actions
     connect(ui->checkAllowGroupDrag, &QCheckBox::stateChanged, this, &MainWindow::setDockGroupDrag);
     connect(ui->buttonRunSetup, &QPushButton::clicked, this, &MainWindow::runSetup);
+    connect(ui->buttonChangeArmRom, &QPushButton::clicked, this, &MainWindow::setArmRom);
+    connect(ui->buttonClearArmRom, &QPushButton::clicked, this, &MainWindow::clearArmRom);
     connect(ui->scaleLCD, static_cast<void (QSpinBox::*)(int)>(&QSpinBox::valueChanged), this, &MainWindow::setLcdScale);
     connect(ui->upscaleLCD, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &MainWindow::setLcdUpscale);
     connect(ui->fullscreenLCD, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &MainWindow::setLcdFullscreen);
@@ -847,6 +864,10 @@ MainWindow::MainWindow(CEmuOpts &cliOpts, QWidget *p) : QMainWindow(p), ui(new U
             QStringLiteral(" | ") + com.getServerName() + QStringLiteral("]\n"));
 
     m_dir.setPath(m_config->value(SETTING_CURRENT_DIR, appDir().path()).toString());
+
+    m_pathArmRom = m_config->value(SETTING_ARM_ROM_PATH).toString();
+    ui->pathArmRom->setText(m_pathArmRom);
+    ui->buttonClearArmRom->setEnabled(!m_pathArmRom.isEmpty());
 
     if (!m_config->contains(SETTING_IMAGE_PATH) || m_portable) {
         QString path = QFileInfo(m_pathConfig).absolutePath() + SETTING_DEFAULT_IMAGE_FILE;
@@ -1244,6 +1265,13 @@ void MainWindow::translateExtras(int init) {
         m_actionToggleUI->setText(MSG_EDIT_UI);
         m_actionAddMemory->setText(MSG_ADD_MEMORY);
         m_actionAddVisualizer->setText(MSG_ADD_VISUALIZER);
+#ifdef COPROC_DEBUG_SUPPORT
+        if (m_actionArmDebugger) m_actionArmDebugger->setText(tr("ARM Coprocessor Debugger..."));
+        if (m_actionArmGdbServer) {
+            m_actionArmGdbServer->setText(tr("ARM GDB Server..."));
+            m_actionArmGdbServer->setStatusTip(tr("Configure the local ARM GDB port and view the connection command."));
+        }
+#endif
         m_menuDebug->setTitle(TITLE_DEBUG);
         m_menuDocks->setTitle(TITLE_DOCKS);
 
@@ -1468,7 +1496,28 @@ void MainWindow::setup() {
 
 
     setUIDocks();
+#ifdef COPROC_DEBUG_SUPPORT
+    m_actionArmDebugger = new QAction(QIcon(QStringLiteral(":/icons/resources/icons/debugger.png")),
+                                      tr("ARM Coprocessor Debugger..."), this);
+    connect(m_actionArmDebugger, &QAction::triggered, this, &MainWindow::showArmDebugger);
+    m_menuDebug->addSeparator();
+    m_menuDebug->addAction(m_actionArmDebugger);
+    m_actionArmGdbServer = m_menuDebug->addAction(tr("ARM GDB Server..."));
+    connect(m_actionArmGdbServer, &QAction::triggered, this, [this] { showArmGdbServerSettings(this); });
+
+    m_armGdbPort = opts.armGdbPort;
+    if (!m_armGdbPort && opts.useSettings) {
+        const uint savedPort = m_config->value(ArmGdbPortSetting, 0).toUInt();
+        if (savedPort <= ArmGdbMaxPort) m_armGdbPort = static_cast<quint16>(savedPort);
+    }
+#endif
     show();
+
+#ifdef COPROC_DEBUG_SUPPORT
+    if (m_armGdbPort) {
+        ensureArmGdbServer();
+    }
+#endif
 
     const QByteArray geometry = m_config->value(SETTING_WINDOW_GEOMETRY, QByteArray()).toByteArray();
     if (restoreState(m_config->value(SETTING_WINDOW_STATE).toByteArray()) && restoreGeometry(geometry) && restoreGeometry(geometry)) {
@@ -1549,6 +1598,105 @@ void MainWindow::setup() {
     ui->lcd->setFocus();
     m_setup = true;
 }
+
+#ifdef COPROC_DEBUG_SUPPORT
+bool MainWindow::ensureArmGdbServer() {
+    return (m_armGdbServer && m_armGdbServer->port()) || startArmGdbServer(m_armGdbPort);
+}
+
+bool MainWindow::startArmGdbServer(quint16 port) {
+    // Bind first so an unavailable port leaves the current listener usable.
+    auto server = std::make_unique<ArmGdbServer>(
+        [this](const QString &message, bool error) {
+            console(QStringLiteral("[CEmu] %1\n").arg(message),
+                    error ? EmuThread::ConsoleErr : EmuThread::ConsoleNorm);
+        }, this);
+    if (!server->start(port)) return false;
+    delete m_armGdbServer;
+    m_armGdbServer = server.release();
+    return true;
+}
+
+void MainWindow::showArmGdbServerSettings(QWidget *parent) {
+    QDialog dialog(parent);
+    dialog.setWindowTitle(tr("ARM GDB Server"));
+    auto *layout = new QFormLayout(&dialog);
+    QSpinBox port;
+    port.setRange(0, ArmGdbMaxPort);
+    port.setSpecialValueText(tr("Automatic"));
+    port.setValue(m_armGdbPort);
+    layout->addRow(tr("Local TCP port"), &port);
+
+    const QString persistence = opts.useSettings ? tr("A saved fixed port starts when CEmu launches.")
+                                                 : tr("Changes apply to this session.");
+    QLabel help(tr("Apply to start the server for external GDB. Automatic chooses a free local port.")
+                + QLatin1Char(' ') + persistence);
+    help.setWordWrap(true);
+    layout->addRow(&help);
+    QLabel endpoint;
+    endpoint.setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    layout->addRow(&endpoint);
+    QLabel feedback;
+    feedback.setWordWrap(true);
+    layout->addRow(&feedback);
+
+    const auto updateEndpoint = [&] {
+        const quint16 listeningPort = m_armGdbServer ? m_armGdbServer->port() : 0;
+        endpoint.setText(listeningPort ? QStringLiteral("target remote 127.0.0.1:%1").arg(listeningPort)
+                                       : tr("Server is idle."));
+    };
+    updateEndpoint();
+    QDialogButtonBox buttons(QDialogButtonBox::Apply | QDialogButtonBox::Close);
+    layout->addRow(&buttons);
+    connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(&port, &QSpinBox::valueChanged, &feedback, &QLabel::clear);
+    connect(buttons.button(QDialogButtonBox::Apply), &QPushButton::clicked, &dialog, [&] {
+        const auto requestedPort = static_cast<quint16>(port.value());
+        const quint16 listeningPort = m_armGdbServer ? m_armGdbServer->port() : 0;
+        if (!listeningPort || (requestedPort != listeningPort && requestedPort != m_armGdbPort)) {
+            if (listeningPort && (m_armGdbServer->hasClient() ||
+                                  (m_armDebugger && m_armDebugger->isConnectedToServer(listeningPort)))) {
+                feedback.setText(tr("Detach GDB or close the ARM debugger before changing the port."));
+                return;
+            }
+            if (!startArmGdbServer(requestedPort)) {
+                feedback.setText(tr("Could not start the server on this port. See the CEmu console for details."));
+                return;
+            }
+        }
+        m_armGdbPort = requestedPort;
+        if (opts.useSettings) m_config->setValue(ArmGdbPortSetting, requestedPort);
+        updateEndpoint();
+        feedback.setText(opts.useSettings ? tr("Port saved.") : tr("Port applied for this session."));
+    });
+    dialog.exec();
+}
+
+void MainWindow::showArmDebugger() {
+    if (!ensureArmGdbServer()) {
+        QMessageBox::warning(this, MSG_ERROR,
+                             tr("Could not start the ARM GDB server. Check Debug > ARM GDB Server for the port setting."));
+        return;
+    }
+    if (!m_armDebugger) {
+        m_armDebugger = new ArmDebugger(this);
+        connect(m_armDebugger, &ArmDebugger::configureServerRequested, this,
+                [this] { showArmGdbServerSettings(m_armDebugger); });
+        connect(m_armDebugger, &ArmDebugger::reconnectRequested, this, &MainWindow::showArmDebugger);
+    }
+    if (!m_armDebugger->isConnectedToServer(m_armGdbServer->port())) {
+        if (m_armGdbServer->hasClient()) {
+            QMessageBox::information(this, tr("ARM GDB server in use"),
+                                     tr("The ARM GDB server already has a client connected."));
+            return;
+        }
+        m_armDebugger->connectToServer(m_armGdbServer->port());
+    }
+    m_armDebugger->show();
+    m_armDebugger->raise();
+    m_armDebugger->activateWindow();
+}
+#endif
 
 void MainWindow::sendEmuKey(uint16_t key) {
     emu.enqueueKeys(key);
@@ -1689,6 +1837,12 @@ void MainWindow::optAttemptLoad(CEmuOpts &o) {
 }
 
 MainWindow::~MainWindow() {
+#ifdef COPROC_DEBUG_SUPPORT
+    delete m_armDebugger;
+    m_armDebugger = nullptr;
+    delete m_armGdbServer;
+    m_armGdbServer = nullptr;
+#endif
     if (m_edLuaInitialized && ed_lua) runLuaCleanup(*ed_lua, "shutdown");
     if (m_replLuaInitialized && repl_lua) runLuaCleanup(*repl_lua, "shutdown");
     if (m_watchpoints) {
@@ -2139,6 +2293,10 @@ void MainWindow::showAsicRevInfo(const QList<int>& supportedRevs, int loadedRev,
     }
 
     setCalcSkinTopFromType(python);
+    ui->labelArmRom->setVisible(python);
+    ui->pathArmRom->setVisible(python);
+    ui->buttonChangeArmRom->setVisible(python);
+    ui->buttonClearArmRom->setVisible(python);
 }
 
 void MainWindow::showEmuSpeed(double emuTime) {
@@ -2388,6 +2546,14 @@ void MainWindow::showAbout() {
 
     aboutBox->setTextInteractionFlags(Qt::TextSelectableByMouse);
     aboutBox->setTextFormat(Qt::RichText);
+#ifdef COPROC_DEBUG_SUPPORT
+    QFile capstoneLicense(QStringLiteral(":/licenses/capstone.txt"));
+    QFile llvmLicense(QStringLiteral(":/licenses/capstone-llvm.txt"));
+    if (capstoneLicense.open(QIODevice::ReadOnly) && llvmLicense.open(QIODevice::ReadOnly)) {
+        aboutBox->setDetailedText(QString::fromUtf8(capstoneLicense.readAll()) + QStringLiteral("\n")
+                                  + QString::fromUtf8(llvmLicense.readAll()));
+    }
+#endif
     aboutBox->setWindowModality(Qt::NonModal);
     aboutBox->setAttribute(Qt::WA_DeleteOnClose);
     aboutBox->show();
@@ -2999,7 +3165,6 @@ void MainWindow::resetEmu() {
 }
 
 void MainWindow::emuCheck(emu_state_t state, emu_data_t type) {
-
     /* don't need to do anything if just loading ram */
     if (type == EMU_DATA_RAM && state == EMU_STATE_VALID) {
         guiEmuValid = true;
@@ -3032,6 +3197,9 @@ void MainWindow::emuCheck(emu_state_t state, emu_data_t type) {
             if (dock->windowTitle() == TXT_VISUALIZER_DOCK) {
                 static_cast<VisualizerWidget*>(dock->widget())->forceUpdate();
             }
+        }
+        if (!m_pathArmRom.isEmpty()) {
+            loadArmRomOverride(m_pathArmRom);
         }
         if (m_autotesterState == AutotesterState::Reloading && type == EMU_DATA_ROM) {
             m_autotesterState = AutotesterState::Booting;

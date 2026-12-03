@@ -26,7 +26,13 @@ BACKUP_QMAKE_LINK = $$QMAKE_LINK
 CI = $$(CI)
 
 # Code beautifying
-DISTFILES += ../../.astylerc
+DISTFILES += ../../.astylerc \
+    ../../core/arm/bootloader/Makefile \
+    ../../core/arm/bootloader/README.md \
+    ../../core/arm/bootloader/LICENSE \
+    ../../core/arm/bootloader/bootloader.c \
+    ../../core/arm/bootloader/startup.c \
+    ../../core/arm/bootloader/linker.ld
 
 # Linux desktop files
 if (linux) {
@@ -71,6 +77,9 @@ QMAKE_LINK = $$BACKUP_QMAKE_LINK
 
 # Core options
 DEFINES += DEBUG_SUPPORT
+contains(DEFINES, DEBUG_SUPPORT) {
+    DEFINES += COPROC_DEBUG_SUPPORT
+}
 
 # These options can be disabled / enabled depending on
 # compiler / library support for your toolchain
@@ -206,8 +215,15 @@ if(macx) {
 
 SOURCES += \
     ../../tests/autotester/autotester.cpp \
+    ../../core/arm/arm.c \
+    ../../core/arm/armcpu.c \
+    ../../core/arm/armmem.c \
+    ../../core/arm/spscqueue.c \
+    ../../core/arm/sync.c \
+    ../../core/arm/tinycthread.c \
     ../../core/asic.c \
     ../../core/bootver.c \
+    ../../core/coproc.c \
     ../../core/cpu.c \
     ../../core/keypad.c \
     ../../core/lcd.c \
@@ -290,10 +306,22 @@ SOURCES +=  ../../tests/autotester/autotester_cli.cpp \
     ../../core/os/os-win32.c
 }
 
+INCLUDEPATH += ../../core/arm/CMSIS/Core/Include
+
 HEADERS  += \
     ../../tests/autotester/autotester.h \
+    ../../core/arm/free_bootloader_image.h \
+    ../../core/arm/arm.h \
+    ../../core/arm/armcpu.h \
+    ../../core/arm/armmem.h \
+    ../../core/arm/armstate.h \
+    ../../core/arm/spscqueue.h \
+    ../../core/arm/sync.h \
+    ../../core/arm/threading.h \
+    ../../core/arm/tinycthread.h \
     ../../core/asic.h \
     ../../core/bootver.h \
+    ../../core/coproc.h \
     ../../core/cpu.h \
     ../../core/atomics.h \
     ../../core/defines.h \
@@ -364,6 +392,26 @@ HEADERS  += \
     keyhistorywidget.h \
     tablewidget.h \
     gotodialog.h
+
+contains(DEFINES, COPROC_DEBUG_SUPPORT) {
+    # For vcpkg, include the selected triplet's lib/pkgconfig in PKG_CONFIG_PATH.
+    CONFIG += link_pkgconfig
+    PKGCONFIG += capstone
+    RESOURCES += capstoneNotices
+    capstoneNotices.files = resources/licenses/capstone.txt resources/licenses/capstone-llvm.txt
+    capstoneNotices.prefix = /licenses
+    capstoneNotices.base = resources/licenses
+    SOURCES += \
+        armdebugger.cpp \
+        armdisassemblywidget.cpp \
+        armgdbclient.cpp \
+        armgdbserver.cpp
+    HEADERS += \
+        armdebugger.h \
+        armdisassemblywidget.h \
+        armgdbclient.h \
+        armgdbserver.h
+}
 
 FORMS    += \
     mainwindow.ui \

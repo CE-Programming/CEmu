@@ -17,6 +17,11 @@ typedef enum {
 } emu_device_t;
 
 typedef enum {
+    TIMODEL_8384CE = 0x13,
+    TIMODEL_82AEP = 0x15
+} ti_model_t;
+
+typedef enum {
     ASIC_REV_AUTO = 0, /* Used only with set_asic_revision() */
     ASIC_REV_PRE_A = 1,
     ASIC_REV_I = 2,
@@ -39,7 +44,7 @@ extern asic_state_t asic;
 void asic_init(void);
 void asic_free(void);
 void asic_reset(void);
-bool asic_restore(FILE *image);
+bool asic_restore(FILE *image, bool hasCoprocState);
 bool asic_save(FILE *image);
 void set_cpu_clock(uint32_t new_rate);
 void set_device_type(emu_device_t device);
