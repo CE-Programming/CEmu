@@ -59,6 +59,7 @@ private:
 
     void buildUi();
     void populatePeripherals();
+    void clearRegisterValues();
     void setTargetRunning(bool running);
     void refreshRegisters();
     void refreshPeripherals();

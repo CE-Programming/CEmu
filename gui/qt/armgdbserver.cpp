@@ -181,8 +181,7 @@ void ArmGdbServer::acceptConnection() {
         m_lastSignal = 5;
         connect(connection, &QTcpSocket::readyRead, this, [this] { readClient(); });
         connect(connection, &QTcpSocket::disconnected, this, [this] { clientDisconnected(); });
-        CoprocGuard guard;
-        ensureAttached(guard.get());
+        // A client can negotiate the connection before it asks to stop the target.
         m_pollTimer.start();
         log(tr("ARM GDB client connected"));
     }
@@ -337,8 +336,8 @@ void ArmGdbServer::processPacket(const QByteArray &packet) {
         if (action == 'c' || action == 's') resume(arm, action == 's');
         else sendPacket("");
     } else if (packet == "?") {
-        ensureAttached(arm);
-        sendStop(m_lastSignal);
+        if (ensureAttached(arm)) sendStop(m_lastSignal);
+        else sendError();
     } else if (packet == "g") {
         arm_debug_registers_t registers{};
         if (!ensureAttached(arm) || !arm_debug_get_registers(arm, &registers)) {

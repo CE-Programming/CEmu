@@ -409,10 +409,11 @@ void arm_debug_detach(arm_t *arm) {
         return;
     }
     sync_enter(&arm->sync);
+    const bool attached = arm->gdb.attached;
     memset(&arm->gdb, 0, sizeof(arm->gdb));
     /* Release the debug stop independently of firmware sleep. If the core was
      * already cycle-throttled, its worker will immediately throttle again. */
-    sync_throttle_wake(&arm->sync);
+    if (attached) sync_throttle_wake(&arm->sync);
     sync_leave(&arm->sync);
 }
 

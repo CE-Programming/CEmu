@@ -58,6 +58,7 @@ private:
     void beginHandshake();
     void enqueue(QByteArray payload, ReplyHandler handler = {}, bool waitForStop = false);
     void sendNext();
+    void sendInterrupt();
     void readSocket();
     void processPacket(const QByteArray &payload);
     void failRequests(const QString &message);
@@ -77,6 +78,7 @@ private:
     bool m_noAck = false;
     bool m_ready = false;
     bool m_running = false;
+    bool m_interruptPending = false;
 };
 
 #endif

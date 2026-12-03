@@ -189,6 +189,7 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     resize(980, 700);
     buildUi();
     populatePeripherals();
+    clearRegisterValues();
     setTargetRunning(false);
 
     m_refreshTimer.setInterval(1000);
@@ -198,11 +199,12 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     m_refreshTimer.start();
 
     connect(&m_client, &ArmGdbClient::ready, this, [this] {
-        m_status->setText(tr("Connected and halted on 127.0.0.1:%1").arg(m_serverPort));
-        setTargetRunning(false);
+        m_status->setText(tr("Connected on 127.0.0.1:%1. Use Halt to inspect.").arg(m_serverPort));
+        setTargetRunning(true);
     });
     connect(&m_client, &ArmGdbClient::disconnected, this, [this] {
         m_status->setText(tr("Disconnected"));
+        clearRegisterValues();
         m_memoryApplying = false;
         m_memoryOriginal.clear();
         m_memory->setData({});
@@ -305,7 +307,6 @@ void ArmDebugger::closeEvent(QCloseEvent *event) {
         return;
     }
     m_peripheralReads.clear();
-    if (m_client.isRunning()) m_client.interruptTarget();
     m_client.disconnectFromTarget();
     event->accept();
 }
@@ -351,7 +352,7 @@ void ArmDebugger::buildUi() {
         auto *name = new QTableWidgetItem(QString::fromLatin1(RegisterNames[row]));
         name->setFlags(name->flags() & ~Qt::ItemIsEditable);
         m_registers->setItem(row, 0, name);
-        m_registers->setItem(row, 1, new QTableWidgetItem(QStringLiteral("--------")));
+        m_registers->setItem(row, 1, new QTableWidgetItem);
     }
     connect(m_registers, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
         if (m_updating || item->column() != 1 || m_client.isRunning()) return;
@@ -570,7 +571,6 @@ void ArmDebugger::populatePeripherals() {
         item->setText(0, QString::fromLatin1(reg.name));
         item->setText(1, formatValue(reg.address, 4));
         item->setText(2, QString::number(reg.width));
-        item->setText(3, reg.automatic ? QStringLiteral("--------") : tr("<manual read>"));
         item->setText(4, reg.writable ? QStringLiteral("R/W") : QStringLiteral("R"));
         item->setText(5, QString::fromLatin1(reg.description));
         item->setData(0, AddressRole, reg.address);
@@ -583,6 +583,21 @@ void ArmDebugger::populatePeripherals() {
     }
     m_updating = false;
     m_peripherals->expandAll();
+}
+
+void ArmDebugger::clearRegisterValues() {
+    m_updating = true;
+    for (int row = 0; row < m_registers->rowCount(); ++row) {
+        m_registers->item(row, 1)->setText(QStringLiteral("--------"));
+    }
+    for (int row = 0; row < m_peripherals->topLevelItemCount(); ++row) {
+        const QTreeWidgetItem *group = m_peripherals->topLevelItem(row);
+        for (int child = 0; child < group->childCount(); ++child) {
+            QTreeWidgetItem *item = group->child(child);
+            item->setText(3, item->data(0, AutomaticRole).toBool() ? QStringLiteral("--------") : tr("<manual read>"));
+        }
+    }
+    m_updating = false;
 }
 
 void ArmDebugger::setTargetRunning(bool running) {

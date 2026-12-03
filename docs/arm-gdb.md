@@ -41,6 +41,10 @@ disassembly, virtual breakpoints, a hex/ASCII memory view, and a searchable
 view of the modeled SAMD21 peripheral registers. It communicates through RSP
 and exercises the same debugger interface as an external GDB client.
 
+Opening the built-in debugger leaves the coprocessor running. Click **Halt**
+to stop it and populate the debug views. An external GDB client still stops
+the target during its attach handshake.
+
 **CPU & Disassembly** shows the instructions at the program counter when
 the ARM target halts. Use **Go to Address** to browse flash or SRAM and
 **Go to PC** to return. Right-click an instruction to toggle a virtual

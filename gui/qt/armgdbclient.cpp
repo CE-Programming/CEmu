@@ -2,8 +2,8 @@
 
 #include <QtNetwork/QAbstractSocket>
 
-#include <array>
-#include <limits>
+#include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -42,6 +42,7 @@ ArmGdbClient::ArmGdbClient(QObject *parent) : QObject(parent) {
         const bool wasConnected = m_ready || m_hasActive || !m_requests.isEmpty();
         m_ready = false;
         m_running = false;
+        m_interruptPending = false;
         m_noAck = false;
         m_input.clear();
         failRequests({});
@@ -68,6 +69,7 @@ void ArmGdbClient::connectToHost(const QString &host, quint16 port) {
     }
     m_ready = false;
     m_running = false;
+    m_interruptPending = false;
     m_noAck = false;
     m_input.clear();
     m_requests.clear();
@@ -76,8 +78,8 @@ void ArmGdbClient::connectToHost(const QString &host, quint16 port) {
 }
 
 void ArmGdbClient::disconnectFromTarget() {
-    if (m_socket.state() == QAbstractSocket::UnconnectedState) return;
-    enqueue("D", [this](bool, const QByteArray &) { m_socket.disconnectFromHost(); });
+    // The server detaches on disconnect, including while a continue is waiting for a stop.
+    m_socket.abort();
 }
 
 bool ArmGdbClient::isActive() const {
@@ -112,8 +114,8 @@ void ArmGdbClient::beginHandshake() {
             }
             m_noAck = true;
             m_ready = true;
+            m_running = true;
             emit ready();
-            enqueue("?", {});
         });
     });
 }
@@ -130,7 +132,21 @@ void ArmGdbClient::sendNext() {
     m_hasActive = true;
     m_lastFrame = frame(m_active.payload);
     m_socket.write(m_lastFrame);
-    if (!m_active.waitForStop) m_responseTimer.start();
+    if (m_active.waitForStop) {
+        if (!m_running) {
+            m_running = true;
+            emit targetRunning();
+        }
+        if (std::exchange(m_interruptPending, false)) sendInterrupt();
+    } else {
+        m_responseTimer.start();
+    }
+}
+
+void ArmGdbClient::sendInterrupt() {
+    if (m_responseTimer.isActive()) return;
+    m_socket.write("\x03", 1);
+    m_responseTimer.start();
 }
 
 void ArmGdbClient::readSocket() {
@@ -317,8 +333,17 @@ void ArmGdbClient::stepTarget() {
 }
 
 void ArmGdbClient::interruptTarget() {
-    if (m_socket.state() == QAbstractSocket::ConnectedState && m_running) {
-        m_socket.write(QByteArray(1, '\x03'));
+    if (!m_ready || !m_running || m_socket.state() != QAbstractSocket::ConnectedState) return;
+    if (!m_hasActive) {
+        // The first Halt requests the initial stop and attaches to the target.
+        enqueue("?", [this](bool success, const QByteArray &) {
+            if (!success && m_ready) emit errorOccurred(tr("Could not halt the ARM target"));
+        });
+    } else if (m_active.waitForStop) {
+        sendInterrupt();
+    } else if (std::ranges::any_of(m_requests, &Request::waitForStop)) {
+        // Continue or Step is still behind a reply. Interrupt only after sending it.
+        m_interruptPending = true;
     }
 }
 
