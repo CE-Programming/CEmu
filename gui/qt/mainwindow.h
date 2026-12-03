@@ -658,6 +658,8 @@ private:
     void optAttemptLoad(CEmuOpts &o);
 #ifdef COPROC_DEBUG_SUPPORT
     bool ensureArmGdbServer();
+    bool startArmGdbServer(quint16 port);
+    void showArmGdbServerSettings(QWidget *parent);
     void showArmDebugger();
 #endif
 
@@ -827,6 +829,7 @@ private:
     QAction *m_actionAddVisualizer;
 #ifdef COPROC_DEBUG_SUPPORT
     QAction *m_actionArmDebugger = nullptr;
+    QAction *m_actionArmGdbServer = nullptr;
 #endif
 
     QIcon m_iconRun, m_iconStop;
@@ -1138,6 +1141,7 @@ private:
 #ifdef COPROC_DEBUG_SUPPORT
     ArmDebugger *m_armDebugger = nullptr;
     ArmGdbServer *m_armGdbServer = nullptr;
+    quint16 m_armGdbPort = 0;
 #endif
 
 #ifdef _WIN32

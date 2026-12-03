@@ -42,6 +42,10 @@ public:
     void connectToServer(quint16 port);
     [[nodiscard]] bool isConnectedToServer(quint16 port) const;
 
+signals:
+    void configureServerRequested();
+    void reconnectRequested();
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 

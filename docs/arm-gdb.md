@@ -7,7 +7,14 @@ general `DEBUG_SUPPORT`. Configuring CMake with
 `-DCOPROC_DEBUG_SUPPORT=OFF` removes the server, command-line option, and
 built-in debugger while leaving normal ARM emulation enabled.
 
-Start the Qt build with a local TCP port:
+In **Debug > ARM GDB Server**, choose a fixed port or **Automatic**, then
+click **Apply**. The dialog shows the GDB connection command. A saved fixed
+port starts on subsequent launches. With **Automatic**, CEmu picks a free
+port when you apply the setting or open the built-in debugger. Disconnect
+the current client before changing the listening port.
+
+Run with `--no-settings` to apply GUI port changes for the current session
+only. The command-line option overrides the saved port at startup:
 
 ```sh
 CEmu --arm-gdb-port 3333
@@ -27,9 +34,9 @@ address breakpoints remain available, but GDB cannot show firmware symbols or
 source lines.
 
 The Qt build also includes a lightweight client under **Debug > ARM
-Coprocessor Debugger**. If no port was selected on the command line, opening
-the window starts the same local RSP server on an ephemeral port. The window
-provides CPU register editing, run/halt/step/reset controls, Thumb
+Coprocessor Debugger**. It starts the local server if needed, and its **ARM
+GDB Server** button opens the same port settings. The window provides CPU
+register editing, run/halt/step/reset controls, Thumb
 disassembly, virtual breakpoints, a hex/ASCII memory view, and a searchable
 view of the modeled SAMD21 peripheral registers. It communicates through RSP
 and exercises the same debugger interface as an external GDB client.
@@ -47,8 +54,8 @@ hardware registers. **Poll registers every 1 s** updates the CPU registers
 and, when the **Peripherals** tab is selected, its automatic registers.
 
 Only one client can be connected at a time. Detach an external GDB session
-before opening the built-in debugger, or close CEmu to disconnect the built-in
-client before attaching externally.
+before opening the built-in debugger, or close the built-in debugger before
+attaching externally.
 
 The server supports the Cortex-M register set (`r0` through `r15` and `xpsr`),
 memory reads and writes, continue, single-step, Ctrl-C interrupt, and virtual

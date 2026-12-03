@@ -6,6 +6,7 @@
 #include <QtGui/QFontDatabase>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QDialogButtonBox>
+#include <QtWidgets/QGridLayout>
 #include <QtWidgets/QGroupBox>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QInputDialog>
@@ -322,7 +323,6 @@ void ArmDebugger::buildUi() {
     const QString refreshTip = tr("Read CPU registers and the automatic registers on the Peripherals tab when it is open. The ARM target must be halted.");
     m_refresh->setToolTip(refreshTip);
     m_autoRefresh->setToolTip(refreshTip);
-    m_status = new QLabel(tr("Disconnected"), this);
     controls->addWidget(m_connect);
     controls->addWidget(m_halt);
     controls->addWidget(m_continue);
@@ -330,7 +330,7 @@ void ArmDebugger::buildUi() {
     controls->addWidget(m_reset);
     controls->addWidget(m_refresh);
     controls->addWidget(m_autoRefresh);
-    controls->addWidget(m_status, 1);
+    controls->addStretch();
     layout->addLayout(controls);
 
     m_tabs = new QTabWidget(this);
@@ -460,11 +460,26 @@ void ArmDebugger::buildUi() {
         if (m_tabs->currentWidget() == m_memoryTab) refreshMemoryView();
     });
 
+    auto *footer = new QGridLayout;
+    auto *serverSettings = new QPushButton(tr("ARM GDB Server..."), this);
+    serverSettings->setToolTip(tr("View the local endpoint or configure the port for external GDB."));
+    connect(serverSettings, &QPushButton::clicked, this, &ArmDebugger::configureServerRequested);
+    m_status = new QLabel(tr("Disconnected"), this);
+    m_status->setAlignment(Qt::AlignCenter);
+    m_status->setWordWrap(true);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
-    layout->addWidget(buttons);
+    // Equal side columns keep the status centered even though the buttons have different widths.
+    const int sideWidth = std::max(serverSettings->sizeHint().width(), buttons->sizeHint().width());
+    footer->setColumnMinimumWidth(0, sideWidth);
+    footer->setColumnMinimumWidth(2, sideWidth);
+    footer->setColumnStretch(1, 1);
+    footer->addWidget(serverSettings, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
+    footer->addWidget(m_status, 0, 1);
+    footer->addWidget(buttons, 0, 2, Qt::AlignRight | Qt::AlignVCenter);
+    layout->addLayout(footer);
 
-    connect(m_connect, &QPushButton::clicked, this, [this] { connectToServer(m_serverPort); });
+    connect(m_connect, &QPushButton::clicked, this, &ArmDebugger::reconnectRequested);
     connect(m_halt, &QPushButton::clicked, &m_client, &ArmGdbClient::interruptTarget);
     connect(m_continue, &QPushButton::clicked, &m_client, &ArmGdbClient::continueTarget);
     connect(m_step, &QPushButton::clicked, &m_client, &ArmGdbClient::stepTarget);
