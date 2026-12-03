@@ -55,6 +55,13 @@ ArmGdbClient::ArmGdbClient(QObject *parent) : QObject(parent) {
     });
 }
 
+ArmGdbClient::~ArmGdbClient() {
+    // Closing the socket can emit disconnected while the client is being destroyed.
+    disconnect(&m_socket, nullptr, this, nullptr);
+    m_responseTimer.stop();
+    m_socket.abort();
+}
+
 void ArmGdbClient::connectToHost(const QString &host, quint16 port) {
     if (m_socket.state() != QAbstractSocket::UnconnectedState) {
         m_socket.abort();

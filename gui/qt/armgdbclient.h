@@ -17,6 +17,7 @@ public:
     using ReplyHandler = std::function<void(bool, const QByteArray &)>;
 
     explicit ArmGdbClient(QObject *parent = nullptr);
+    ~ArmGdbClient() override;
 
     void connectToHost(const QString &host, quint16 port);
     void disconnectFromTarget();
