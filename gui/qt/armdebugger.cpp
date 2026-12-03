@@ -1,19 +1,16 @@
 #include "armdebugger.h"
+#include "debugger/hexwidget.h"
 
-#include <QtCore/QRegularExpression>
 #include <QtGui/QCloseEvent>
 #include <QtGui/QFontDatabase>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QDialogButtonBox>
-#include <QtWidgets/QFormLayout>
 #include <QtWidgets/QGroupBox>
 #include <QtWidgets/QHeaderView>
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
-#include <QtWidgets/QPlainTextEdit>
 #include <QtWidgets/QPushButton>
-#include <QtWidgets/QSpinBox>
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QTableWidget>
@@ -26,6 +23,29 @@
 namespace {
 
 using Register = ArmDebugger::PeripheralRegister;
+
+struct MemoryRegion {
+    quint32 begin;
+    quint32 end;
+    bool writable;
+};
+
+constexpr quint32 MemoryPageSize = 512;
+constexpr std::array<MemoryRegion, 2> MemoryRegions = {{
+    {0x00000000, 0x00040000, false}, // SAMD21E18A flash
+    {0x20000000, 0x20008000, true},  // SAMD21E18A SRAM
+}};
+
+const MemoryRegion *memoryRegion(quint32 address) {
+    for (const MemoryRegion &region : MemoryRegions) {
+        if (address >= region.begin && address < region.end) return &region;
+    }
+    return nullptr;
+}
+
+quint32 memoryPageBase(quint32 address) {
+    return address & ~(memoryRegion(address) ? MemoryPageSize - 1 : 3u);
+}
 
 constexpr std::array<Register, 111> PeripheralRegisters = {{
     {"PM", "SLEEP",       0x40000401, 1, true,  true,  "Sleep mode"},
@@ -164,10 +184,11 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     resize(980, 700);
     buildUi();
     populatePeripherals();
+    setTargetRunning(false);
 
     m_refreshTimer.setInterval(1000);
     connect(&m_refreshTimer, &QTimer::timeout, this, [this] {
-        if (m_autoRefresh->isChecked() && m_client.isReady() && !m_client.isRunning()) refreshAll();
+        if (m_autoRefresh->isChecked() && m_client.isIdle()) refreshRegisters();
     });
     m_refreshTimer.start();
 
@@ -177,7 +198,11 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     });
     connect(&m_client, &ArmGdbClient::disconnected, this, [this] {
         m_status->setText(tr("Disconnected"));
-        m_connect->setEnabled(true);
+        m_memoryApplying = false;
+        m_memoryOriginal.clear();
+        m_memory->setData({});
+        m_memoryMoveCursor = true;
+        m_memoryStatus->setText(tr("Reconnect to read memory."));
         setTargetRunning(true);
     });
     connect(&m_client, &ArmGdbClient::errorOccurred, this,
@@ -189,47 +214,17 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     connect(&m_client, &ArmGdbClient::targetStopped, this, [this](unsigned int signal) {
         m_status->setText(tr("ARM target halted (signal %1)").arg(signal));
         setTargetRunning(false);
-        refreshAll();
+        refreshMemoryView();
+        refreshRegisters();
     });
     connect(&m_client, &ArmGdbClient::registersReceived, this,
             [this](const QVector<quint32> &registers) {
+        if (m_client.isRunning()) return;
         m_updating = true;
         for (qsizetype row = 0; row != registers.size() && row < m_registers->rowCount(); ++row) {
             m_registers->item(row, 1)->setText(formatValue(registers[row], 4));
         }
         m_updating = false;
-    });
-    connect(&m_client, &ArmGdbClient::memoryReceived, this,
-            [this](quint32 address, const QByteArray &data) {
-        if (QTreeWidgetItem *item = m_peripheralItems.value(address)) {
-            m_updating = true;
-            item->setText(3, formatValue(littleEndianValue(data), data.size()));
-            m_updating = false;
-        }
-        if (address == m_memoryRequestAddress) {
-            QStringList bytes;
-            bytes.reserve(data.size());
-            for (const unsigned char value : data) bytes.append(QStringLiteral("%1").arg(value, 2, 16, QLatin1Char('0')));
-            m_memoryData->setPlainText(bytes.join(QLatin1Char(' ')));
-        }
-    });
-    connect(&m_client, &ArmGdbClient::memoryReadFailed, this, [this](quint32 address) {
-        if (QTreeWidgetItem *item = m_peripheralItems.value(address)) {
-            m_updating = true;
-            item->setText(3, tr("<unavailable>"));
-            m_updating = false;
-        }
-        if (address == m_memoryRequestAddress) {
-            m_memoryData->clear();
-            m_status->setText(tr("Could not read ARM memory at %1").arg(formatValue(address, 4)));
-        }
-    });
-    connect(&m_client, &ArmGdbClient::memoryWritten, this,
-            [this](quint32 address, bool success) {
-        if (!success) m_status->setText(tr("ARM memory write failed"));
-        else m_client.readMemory(address, m_peripheralItems.contains(address)
-                                 ? m_peripheralItems.value(address)->data(0, WidthRole).toUInt()
-                                 : static_cast<quint32>(m_memorySize->value()));
     });
     connect(&m_client, &ArmGdbClient::breakpointChanged, this,
             [this](quint32 address, bool inserted, bool success) {
@@ -269,6 +264,11 @@ bool ArmDebugger::isConnectedToServer(quint16 port) const {
 }
 
 void ArmDebugger::closeEvent(QCloseEvent *event) {
+    if (m_memoryApplying) {
+        event->ignore();
+        return;
+    }
+    m_peripheralReads.clear();
     if (m_client.isRunning()) m_client.interruptTarget();
     m_client.disconnectFromTarget();
     event->accept();
@@ -282,8 +282,11 @@ void ArmDebugger::buildUi() {
     m_continue = new QPushButton(tr("Continue"), this);
     m_step = new QPushButton(tr("Step"), this);
     m_reset = new QPushButton(tr("Reset"), this);
-    m_refresh = new QPushButton(tr("Refresh"), this);
-    m_autoRefresh = new QCheckBox(tr("Auto refresh"), this);
+    m_refresh = new QPushButton(tr("Refresh registers"), this);
+    m_autoRefresh = new QCheckBox(tr("Poll registers every 1 s"), this);
+    const QString refreshTip = tr("Read CPU registers and the automatic registers on the Peripherals tab when it is open. The ARM target must be halted.");
+    m_refresh->setToolTip(refreshTip);
+    m_autoRefresh->setToolTip(refreshTip);
     m_status = new QLabel(tr("Disconnected"), this);
     controls->addWidget(m_connect);
     controls->addWidget(m_halt);
@@ -295,8 +298,8 @@ void ArmDebugger::buildUi() {
     controls->addWidget(m_status, 1);
     layout->addLayout(controls);
 
-    auto *tabs = new QTabWidget(this);
-    auto *cpuTab = new QWidget(tabs);
+    m_tabs = new QTabWidget(this);
+    auto *cpuTab = new QWidget(m_tabs);
     auto *cpuLayout = new QHBoxLayout(cpuTab);
     auto *splitter = new QSplitter(Qt::Horizontal, cpuTab);
     m_registers = new QTableWidget(RegisterNames.size(), 2, splitter);
@@ -339,42 +342,45 @@ void ArmDebugger::buildUi() {
     breakLayout->addLayout(breakButtons);
     rightLayout->addWidget(breakGroup);
 
-    auto *memoryGroup = new QGroupBox(tr("Memory"), right);
-    auto *memoryLayout = new QVBoxLayout(memoryGroup);
-    auto *memoryForm = new QFormLayout;
-    m_memoryAddress = new QLineEdit(QStringLiteral("0x20000000"), memoryGroup);
-    m_memorySize = new QSpinBox(memoryGroup);
-    m_memorySize->setRange(1, 256);
-    m_memorySize->setValue(32);
-    memoryForm->addRow(tr("Address"), m_memoryAddress);
-    memoryForm->addRow(tr("Bytes"), m_memorySize);
-    m_memoryData = new QPlainTextEdit(memoryGroup);
-    m_memoryData->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    auto *memoryButtons = new QHBoxLayout;
-    auto *readMemory = new QPushButton(tr("Read"), memoryGroup);
-    auto *writeMemory = new QPushButton(tr("Write"), memoryGroup);
-    memoryButtons->addWidget(readMemory);
-    memoryButtons->addWidget(writeMemory);
-    memoryLayout->addLayout(memoryForm);
-    memoryLayout->addWidget(m_memoryData);
-    memoryLayout->addLayout(memoryButtons);
-    rightLayout->addWidget(memoryGroup);
     splitter->addWidget(m_registers);
     splitter->addWidget(right);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
     cpuLayout->addWidget(splitter);
-    tabs->addTab(cpuTab, tr("CPU & Memory"));
+    m_tabs->addTab(cpuTab, tr("CPU"));
 
-    auto *peripheralTab = new QWidget(tabs);
-    auto *peripheralLayout = new QVBoxLayout(peripheralTab);
+    m_memoryTab = new QWidget(m_tabs);
+    auto *memoryLayout = new QVBoxLayout(m_memoryTab);
+    auto *memoryControls = new QHBoxLayout;
+    m_memoryGoto = new QPushButton(tr("Go to Address"), m_memoryTab);
+    m_memoryPrevious = new QPushButton(tr("Previous Page"), m_memoryTab);
+    m_memoryNext = new QPushButton(tr("Next Page"), m_memoryTab);
+    m_memoryApply = new QPushButton(tr("Apply"), m_memoryTab);
+    m_memoryDiscard = new QPushButton(tr("Discard"), m_memoryTab);
+    memoryControls->addWidget(m_memoryGoto);
+    memoryControls->addWidget(m_memoryPrevious);
+    memoryControls->addWidget(m_memoryNext);
+    memoryControls->addStretch();
+    memoryControls->addWidget(m_memoryDiscard);
+    memoryControls->addWidget(m_memoryApply);
+    memoryLayout->addLayout(memoryControls);
+    m_memory = new HexWidget(m_memoryTab);
+    m_memory->setExternalAddressSpace();
+    m_memory->setBytesPerLine(16);
+    memoryLayout->addWidget(m_memory, 1);
+    m_memoryStatus = new QLabel(tr("Halt the ARM target to read memory."), m_memoryTab);
+    memoryLayout->addWidget(m_memoryStatus);
+    m_tabs->addTab(m_memoryTab, tr("Memory"));
+
+    m_peripheralTab = new QWidget(m_tabs);
+    auto *peripheralLayout = new QVBoxLayout(m_peripheralTab);
     auto *filterLayout = new QHBoxLayout;
-    m_filter = new QLineEdit(peripheralTab);
+    m_filter = new QLineEdit(m_peripheralTab);
     m_filter->setPlaceholderText(tr("Find peripheral or register..."));
-    auto *readSelected = new QPushButton(tr("Read selected"), peripheralTab);
+    auto *readSelected = new QPushButton(tr("Read selected"), m_peripheralTab);
     filterLayout->addWidget(m_filter, 1);
     filterLayout->addWidget(readSelected);
-    m_peripherals = new QTreeWidget(peripheralTab);
+    m_peripherals = new QTreeWidget(m_peripheralTab);
     m_peripherals->setColumnCount(6);
     m_peripherals->setHeaderLabels({tr("Register"), tr("Address"), tr("Width"),
                                     tr("Value"), tr("Access"), tr("Description")});
@@ -388,8 +394,14 @@ void ArmDebugger::buildUi() {
     m_peripherals->header()->setStretchLastSection(true);
     peripheralLayout->addLayout(filterLayout);
     peripheralLayout->addWidget(m_peripherals);
-    tabs->addTab(peripheralTab, tr("Peripherals"));
-    layout->addWidget(tabs);
+    m_tabs->addTab(m_peripheralTab, tr("Peripherals"));
+    layout->addWidget(m_tabs);
+
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
+        m_peripheralReads.clear();
+        if (m_tabs->currentWidget() == m_peripheralTab) refreshPeripherals();
+        if (m_tabs->currentWidget() == m_memoryTab) refreshMemoryView();
+    });
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
@@ -400,12 +412,39 @@ void ArmDebugger::buildUi() {
     connect(m_continue, &QPushButton::clicked, &m_client, &ArmGdbClient::continueTarget);
     connect(m_step, &QPushButton::clicked, &m_client, &ArmGdbClient::stepTarget);
     connect(m_reset, &QPushButton::clicked, &m_client, &ArmGdbClient::resetTarget);
-    connect(m_refresh, &QPushButton::clicked, this, &ArmDebugger::refreshAll);
+    connect(m_refresh, &QPushButton::clicked, this, &ArmDebugger::refreshRegisters);
     connect(addBreak, &QPushButton::clicked, this, &ArmDebugger::addBreakpoint);
     connect(removeBreak, &QPushButton::clicked, this, &ArmDebugger::removeBreakpoint);
-    connect(readMemory, &QPushButton::clicked, this, &ArmDebugger::readMemoryView);
-    connect(writeMemory, &QPushButton::clicked, this, &ArmDebugger::writeMemoryView);
-    connect(readSelected, &QPushButton::clicked, this, [this] { refreshPeripherals(true); });
+    connect(m_memoryGoto, &QPushButton::clicked, this, [this] {
+        quint32 address;
+        const quint32 selected = m_memoryValid ? m_memory->getBase() + m_memory->getOffset() : m_memoryAddress;
+        if (promptAddress(selected, address)) gotoMemoryAddress(address);
+    });
+    connect(m_memoryPrevious, &QPushButton::clicked, this, [this] {
+        gotoMemoryAddress(memoryPageBase(m_memoryAddress) - MemoryPageSize);
+    });
+    connect(m_memoryNext, &QPushButton::clicked, this, [this] {
+        gotoMemoryAddress(memoryPageBase(m_memoryAddress) + MemoryPageSize);
+    });
+    connect(m_memory, &HexWidget::dataEdited, this, [this] {
+        m_memoryStatus->setText(hasMemoryEdits() ? tr("RAM · Unapplied edits.")
+                                                : tr("RAM · Edit bytes, then Apply."));
+        updateMemoryControls();
+    });
+    connect(m_memoryApply, &QPushButton::clicked, this, [this] {
+        if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying || !hasMemoryEdits()) return;
+        m_memoryApplying = true;
+        setTargetRunning(false);
+        m_memoryStatus->setText(tr("Applying RAM edits…"));
+        writeMemoryEdits(QByteArray(m_memory->data(), m_memory->getSize()));
+    });
+    connect(m_memoryDiscard, &QPushButton::clicked, this, [this] {
+        m_memory->setData(m_memoryOriginal);
+        refreshMemoryView();
+    });
+    connect(readSelected, &QPushButton::clicked, this, [this] {
+        readPeripheral(m_peripherals->currentItem());
+    });
     connect(m_filter, &QLineEdit::textChanged, this, &ArmDebugger::updatePeripheralFilter);
     connect(m_peripherals, &QTreeWidget::itemChanged, this,
             [this](QTreeWidgetItem *item, int column) {
@@ -447,7 +486,6 @@ void ArmDebugger::populatePeripherals() {
         Qt::ItemFlags flags = item->flags();
         if (reg.writable) flags |= Qt::ItemIsEditable;
         item->setFlags(flags);
-        m_peripheralItems.insert(reg.address, item);
     }
     m_updating = false;
     m_peripherals->expandAll();
@@ -455,40 +493,73 @@ void ArmDebugger::populatePeripherals() {
 
 void ArmDebugger::setTargetRunning(bool running) {
     const bool connected = m_client.isReady();
+    const bool halted = connected && !running && !m_memoryApplying;
     m_connect->setEnabled(!connected);
     m_halt->setEnabled(connected && running);
-    m_continue->setEnabled(connected && !running);
-    m_step->setEnabled(connected && !running);
-    m_reset->setEnabled(connected && !running);
-    m_refresh->setEnabled(connected && !running);
-    m_registers->setEditTriggers(connected && !running
+    m_continue->setEnabled(halted);
+    m_step->setEnabled(halted);
+    m_reset->setEnabled(halted);
+    m_refresh->setEnabled(halted);
+    m_autoRefresh->setEnabled(halted);
+    m_registers->setEditTriggers(halted
                                  ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
                                  : QAbstractItemView::NoEditTriggers);
     m_peripherals->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    if (running) {
+        ++m_memoryGeneration;
+        m_memoryValid = false;
+        m_peripheralReads.clear();
+        if (connected) m_memoryStatus->setText(tr("Halt the ARM target to refresh memory."));
+    } else if (hasMemoryEdits()) {
+        m_memoryStatus->setText(tr("RAM · Unapplied edits."));
+    }
+    updateMemoryControls();
 }
 
-void ArmDebugger::refreshAll() {
-    if (!m_client.isReady() || m_client.isRunning()) return;
+void ArmDebugger::refreshRegisters() {
+    if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying) return;
     m_client.requestRegisters();
     refreshPeripherals();
 }
 
-void ArmDebugger::refreshPeripherals(bool selectedOnly) {
-    if (!m_client.isReady() || m_client.isRunning()) return;
-    if (selectedOnly) {
-        QTreeWidgetItem *item = m_peripherals->currentItem();
-        if (item && item->parent()) {
-            m_client.readMemory(item->data(0, AddressRole).toUInt(),
-                                item->data(0, WidthRole).toUInt());
-        }
-        return;
-    }
-    for (QTreeWidgetItem *item : m_peripheralItems) {
-        if (item->data(0, AutomaticRole).toBool() && !item->isHidden() && !item->parent()->isHidden()) {
-            m_client.readMemory(item->data(0, AddressRole).toUInt(),
-                                item->data(0, WidthRole).toUInt());
+void ArmDebugger::refreshPeripherals() {
+    if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying ||
+        m_peripheralRefreshInFlight || m_tabs->currentWidget() != m_peripheralTab) return;
+    for (int groupIndex = 0; groupIndex < m_peripherals->topLevelItemCount(); ++groupIndex) {
+        QTreeWidgetItem *group = m_peripherals->topLevelItem(groupIndex);
+        for (int childIndex = 0; childIndex < group->childCount(); ++childIndex) {
+            QTreeWidgetItem *item = group->child(childIndex);
+            if (item->data(0, AutomaticRole).toBool() && !item->isHidden() && !group->isHidden()) {
+                m_peripheralReads.enqueue(item);
+            }
         }
     }
+    refreshNextPeripheral();
+}
+
+void ArmDebugger::refreshNextPeripheral() {
+    if (m_peripheralReads.isEmpty() || m_memoryApplying) return;
+    // Send one background read at a time so Halt/Step and user reads can get through.
+    m_peripheralRefreshInFlight = true;
+    readPeripheral(m_peripheralReads.dequeue(), [this] {
+        m_peripheralRefreshInFlight = false;
+        if (m_client.isReady() && !m_client.isRunning()) refreshNextPeripheral();
+    });
+}
+
+void ArmDebugger::readPeripheral(QTreeWidgetItem *item, std::function<void()> completed) {
+    if (!item || !item->parent() || !m_client.isReady() || m_client.isRunning() || m_memoryApplying) return;
+    const quint32 address = item->data(0, AddressRole).toUInt();
+    const quint32 width = item->data(0, WidthRole).toUInt();
+    m_client.readMemory(address, width, [this, item, completed = std::move(completed)]
+                        (bool success, const QByteArray &data) {
+        if (m_client.isReady() && !m_client.isRunning()) {
+            m_updating = true;
+            item->setText(3, success ? formatValue(littleEndianValue(data), data.size()) : tr("<unavailable>"));
+            m_updating = false;
+        }
+        if (completed) completed();
+    });
 }
 
 void ArmDebugger::updatePeripheralFilter(const QString &filter) {
@@ -522,53 +593,142 @@ void ArmDebugger::updatePeripheralFilter(const QString &filter) {
 }
 
 void ArmDebugger::writePeripheral(QTreeWidgetItem *item) {
-    if (!item->data(0, WritableRole).toBool() || m_client.isRunning()) return;
+    if (!item->data(0, WritableRole).toBool() || !m_client.isReady() ||
+        m_client.isRunning() || m_memoryApplying) return;
     quint32 value = 0;
     if (!parseValue(item->text(3), value)) {
         m_status->setText(tr("Invalid peripheral register value"));
-        refreshPeripherals(true);
+        readPeripheral(item);
         return;
     }
     const quint32 address = item->data(0, AddressRole).toUInt();
     const unsigned int width = item->data(0, WidthRole).toUInt();
-    m_client.writeMemory(address, littleEndianBytes(value, width));
+    m_client.writeMemory(address, littleEndianBytes(value, width), [this, item](bool success) {
+        if (success) readPeripheral(item);
+        else m_status->setText(tr("ARM peripheral write failed"));
+    });
 }
 
-void ArmDebugger::readMemoryView() {
-    quint32 address = 0;
-    if (!parseValue(m_memoryAddress->text(), address)) {
-        m_status->setText(tr("Invalid ARM memory address"));
+void ArmDebugger::gotoMemoryAddress(quint32 address) {
+    if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying) return;
+    if (hasMemoryEdits()) {
+        m_tabs->setCurrentWidget(m_memoryTab);
+        m_memoryStatus->setText(tr("Apply or discard RAM edits before going to another address."));
         return;
     }
-    m_memoryRequestAddress = address;
-    m_client.readMemory(address, static_cast<quint32>(m_memorySize->value()));
+    m_memoryAddress = address;
+    ++m_memoryGeneration;
+    m_memoryMoveCursor = true;
+    m_tabs->setCurrentWidget(m_memoryTab);
+    refreshMemoryView();
 }
 
-void ArmDebugger::writeMemoryView() {
-    quint32 address = 0;
-    if (!parseValue(m_memoryAddress->text(), address)) {
-        m_status->setText(tr("Invalid ARM memory address"));
-        return;
-    }
-    const QStringList tokens = m_memoryData->toPlainText().split(
-        QRegularExpression(QStringLiteral("[\\s,]+")), Qt::SkipEmptyParts);
-    if (tokens.isEmpty() || tokens.size() > 256) {
-        m_status->setText(tr("Enter between 1 and 256 hexadecimal bytes"));
-        return;
-    }
-    QByteArray data(tokens.size(), Qt::Uninitialized);
-    for (qsizetype index = 0; index != tokens.size(); ++index) {
-        bool valid = false;
-        const uint value = tokens[index].toUInt(&valid, 16);
-        if (!valid || value > 0xFF) {
-            m_status->setText(tr("Invalid hexadecimal byte: %1").arg(tokens[index]));
+void ArmDebugger::refreshMemoryView() {
+    if (m_tabs->currentWidget() != m_memoryTab || !m_client.isReady() || m_client.isRunning() ||
+        m_memoryApplying || hasMemoryEdits()) return;
+    m_memoryValid = false;
+    const quint32 address = memoryPageBase(m_memoryAddress);
+    m_memoryStatus->setText(tr("Reading memory at %1…").arg(formatValue(address, 4)));
+    updateMemoryControls();
+    if (m_memoryReadPending) return;
+
+    m_memoryReadPending = true;
+    const MemoryRegion *region = memoryRegion(address);
+    const quint32 size = region ? MemoryPageSize : 4;
+    m_client.readMemory(address, size, [this, address, generation = m_memoryGeneration]
+                        (bool success, const QByteArray &data) {
+        m_memoryReadPending = false;
+        if (!m_client.isReady() || m_client.isRunning()) return;
+        if (generation != m_memoryGeneration) {
+            refreshMemoryView();
             return;
         }
-        data[index] = static_cast<char>(value);
+        m_memoryValid = success;
+        m_memoryOriginal = data;
+        m_memory->setBase(address);
+        m_memory->setData(data);
+        if (success) {
+            if (m_memoryMoveCursor) m_memory->setOffset(static_cast<int>(m_memoryAddress - address));
+            m_memoryMoveCursor = false;
+            if (const MemoryRegion *loadedRegion = memoryRegion(address)) {
+                m_memoryStatus->setText(loadedRegion->writable ? tr("RAM · Edit bytes, then Apply.")
+                                                               : tr("Flash · Read-only"));
+            } else {
+                m_memoryStatus->setText(tr("Read-only · Use Peripherals to edit hardware registers."));
+            }
+        } else {
+            m_memoryStatus->setText(tr("Memory at %1 is unavailable.").arg(formatValue(address, 4)));
+        }
+        updateMemoryControls();
+    });
+}
+
+bool ArmDebugger::hasMemoryEdits() const {
+    return QByteArrayView(m_memory->data(), m_memory->getSize()) != QByteArrayView(m_memoryOriginal);
+}
+
+void ArmDebugger::updateMemoryControls() {
+    const bool halted = m_client.isReady() && !m_client.isRunning() && !m_memoryApplying;
+    const bool edited = hasMemoryEdits();
+    const MemoryRegion *region = memoryRegion(m_memoryAddress);
+    const quint32 base = memoryPageBase(m_memoryAddress);
+    const bool navigate = halted && !edited;
+    m_memoryGoto->setEnabled(navigate);
+    m_memoryPrevious->setEnabled(navigate && region && base > region->begin);
+    m_memoryNext->setEnabled(navigate && region && base + MemoryPageSize < region->end);
+    m_memoryApply->setEnabled(halted && edited);
+    m_memoryDiscard->setEnabled(halted && edited);
+    m_memory->setReadOnly(!halted || !m_memoryValid || !region || !region->writable);
+}
+
+void ArmDebugger::writeMemoryEdits(const QByteArray &edits, qsizetype start) {
+    while (start < edits.size() && edits[start] == m_memoryOriginal[start]) ++start;
+    if (start == edits.size()) {
+        verifyMemoryEdits(edits, true);
+        return;
     }
-    m_memoryRequestAddress = address;
-    m_memorySize->setValue(data.size());
-    m_client.writeMemory(address, data);
+    qsizetype end = start + 1;
+    while (end < edits.size() && edits[end] != m_memoryOriginal[end]) ++end;
+    m_client.writeMemory(m_memory->getBase() + static_cast<quint32>(start), edits.sliced(start, end - start),
+                         [this, edits, end](bool success) {
+        if (!m_client.isReady()) return;
+        if (success) writeMemoryEdits(edits, end);
+        else verifyMemoryEdits(edits, false);
+    });
+}
+
+void ArmDebugger::verifyMemoryEdits(const QByteArray &edits, bool writesSucceeded) {
+    m_client.readMemory(m_memory->getBase(), edits.size(), [this, edits, writesSucceeded]
+                        (bool success, const QByteArray &data) {
+        if (!m_client.isReady()) return;
+        m_memoryApplying = false;
+        m_memoryValid = success;
+        if (success) {
+            m_memoryOriginal = data;
+            m_memory->setData(data);
+            m_memoryStatus->setText(writesSucceeded && data == edits
+                ? tr("RAM edits applied.")
+                : tr("Some RAM edits could not be applied. The grid shows the current bytes."));
+        } else {
+            m_memoryOriginal.clear();
+            m_memory->setData({});
+            m_memoryStatus->setText(tr("Could not read back RAM after writing."));
+        }
+        setTargetRunning(false);
+    });
+}
+
+bool ArmDebugger::promptAddress(quint32 initial, quint32 &address) {
+    bool accepted = false;
+    QString input = QInputDialog::getText(this, tr("Go to Address"), tr("Hexadecimal address:"),
+                                          QLineEdit::Normal, formatValue(initial, 4), &accepted).trimmed();
+    if (!accepted) return false;
+    if (!input.startsWith(QStringLiteral("0x"), Qt::CaseInsensitive)) {
+        input.prepend(QStringLiteral("0x"));
+    }
+    if (parseValue(input, address)) return true;
+    m_status->setText(tr("Invalid ARM address"));
+    return false;
 }
 
 void ArmDebugger::addBreakpoint() {

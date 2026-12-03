@@ -24,11 +24,12 @@ public:
     [[nodiscard]] bool isActive() const;
     [[nodiscard]] bool isReady() const;
     [[nodiscard]] bool isRunning() const;
+    [[nodiscard]] bool isIdle() const;
 
     void requestRegisters();
     void writeRegister(unsigned int index, quint32 value);
-    void readMemory(quint32 address, quint32 size);
-    void writeMemory(quint32 address, const QByteArray &data);
+    void readMemory(quint32 address, quint32 size, ReplyHandler handler);
+    void writeMemory(quint32 address, const QByteArray &data, std::function<void(bool)> handler);
     void continueTarget();
     void stepTarget();
     void interruptTarget();
@@ -44,9 +45,6 @@ signals:
     void targetStopped(unsigned int signal);
     void registersReceived(const QVector<quint32> &registers);
     void registerWritten(unsigned int index, bool success);
-    void memoryReceived(quint32 address, const QByteArray &data);
-    void memoryReadFailed(quint32 address);
-    void memoryWritten(quint32 address, bool success);
     void breakpointChanged(quint32 address, bool inserted, bool success);
     void consoleOutput(const QString &text);
 

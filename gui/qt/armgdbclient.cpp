@@ -33,8 +33,8 @@ ArmGdbClient::ArmGdbClient(QObject *parent) : QObject(parent) {
     m_responseTimer.setSingleShot(true);
     m_responseTimer.setInterval(3000);
     connect(&m_responseTimer, &QTimer::timeout, this, [this] {
-        failRequests(tr("ARM GDB request timed out"));
         m_socket.abort();
+        emit errorOccurred(tr("ARM GDB request timed out"));
     });
     connect(&m_socket, &QTcpSocket::connected, this, [this] { beginHandshake(); });
     connect(&m_socket, &QTcpSocket::readyRead, this, [this] { readSocket(); });
@@ -90,6 +90,10 @@ bool ArmGdbClient::isReady() const {
 
 bool ArmGdbClient::isRunning() const {
     return m_running;
+}
+
+bool ArmGdbClient::isIdle() const {
+    return !m_hasActive && m_requests.isEmpty();
 }
 
 void ArmGdbClient::beginHandshake() {
@@ -280,23 +284,23 @@ void ArmGdbClient::writeRegister(unsigned int index, quint32 value) {
     });
 }
 
-void ArmGdbClient::readMemory(quint32 address, quint32 size) {
+void ArmGdbClient::readMemory(quint32 address, quint32 size, ReplyHandler handler) {
     enqueue("m" + QByteArray::number(address, 16) + "," + QByteArray::number(size, 16),
-            [this, address, size](bool success, const QByteArray &reply) {
+            [size, handler = std::move(handler)](bool success, const QByteArray &reply) {
         QByteArray data;
         if (!success || !decodeBytes(reply, data) || data.size() != size) {
-            emit memoryReadFailed(address);
+            handler(false, {});
             return;
         }
-        emit memoryReceived(address, data);
+        handler(true, data);
     });
 }
 
-void ArmGdbClient::writeMemory(quint32 address, const QByteArray &data) {
+void ArmGdbClient::writeMemory(quint32 address, const QByteArray &data, std::function<void(bool)> handler) {
     enqueue("M" + QByteArray::number(address, 16) + "," +
             QByteArray::number(data.size(), 16) + ":" + encodeBytes(data),
-            [this, address](bool success, const QByteArray &reply) {
-        emit memoryWritten(address, success && reply == "OK");
+            [handler = std::move(handler)](bool success, const QByteArray &reply) {
+        handler(success && reply == "OK");
     });
 }
 

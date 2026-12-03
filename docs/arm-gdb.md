@@ -30,10 +30,17 @@ The Qt build also includes a lightweight client under **Debug > ARM
 Coprocessor Debugger**. If no port was selected on the command line, opening
 the window starts the same local RSP server on an ephemeral port. The window
 provides CPU register editing, run/halt/step/reset controls, virtual
-breakpoints, a memory editor, and a searchable view of the modeled SAMD21
-peripheral registers. It deliberately communicates through RSP rather than
+breakpoints, a hex/ASCII memory view, and a searchable view of the modeled
+SAMD21 peripheral registers. It deliberately communicates through RSP rather than
 accessing the ARM core directly, so it exercises the same debugger interface
 as an external GDB client.
+
+On the **Memory** tab, use **Go to Address** or page through flash and SRAM
+while the ARM target is halted. SRAM edits are staged until **Apply** writes
+the changed bytes and reads them back. Flash and individual words outside
+flash and SRAM are shown read-only. Use **Peripherals** to edit supported
+hardware registers. **Poll registers every 1 s** updates the CPU registers
+and, when the **Peripherals** tab is selected, its automatic registers.
 
 Only one client can be connected at a time. Detach an external GDB session
 before opening the built-in debugger, or close CEmu to disconnect the built-in

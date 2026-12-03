@@ -4,16 +4,17 @@
 #include "armgdbclient.h"
 
 #include <QtCore/QHash>
+#include <QtCore/QQueue>
 #include <QtCore/QTimer>
 #include <QtWidgets/QDialog>
 
+class HexWidget;
 class QCheckBox;
 class QCloseEvent;
 class QLabel;
 class QLineEdit;
-class QPlainTextEdit;
 class QPushButton;
-class QSpinBox;
+class QTabWidget;
 class QTableWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -50,12 +51,19 @@ private:
     void buildUi();
     void populatePeripherals();
     void setTargetRunning(bool running);
-    void refreshAll();
-    void refreshPeripherals(bool selectedOnly = false);
+    void refreshRegisters();
+    void refreshPeripherals();
+    void refreshNextPeripheral();
+    void readPeripheral(QTreeWidgetItem *item, std::function<void()> completed = {});
     void updatePeripheralFilter(const QString &filter);
     void writePeripheral(QTreeWidgetItem *item);
-    void readMemoryView();
-    void writeMemoryView();
+    void gotoMemoryAddress(quint32 address);
+    void refreshMemoryView();
+    void updateMemoryControls();
+    bool hasMemoryEdits() const;
+    void writeMemoryEdits(const QByteArray &edits, qsizetype start = 0);
+    void verifyMemoryEdits(const QByteArray &edits, bool writesSucceeded);
+    bool promptAddress(quint32 initial, quint32 &address);
     void addBreakpoint();
     void removeBreakpoint();
     static bool parseValue(const QString &text, quint32 &value);
@@ -77,11 +85,25 @@ private:
     QTreeWidget *m_peripherals = nullptr;
     QLineEdit *m_filter = nullptr;
     QCheckBox *m_autoRefresh = nullptr;
-    QLineEdit *m_memoryAddress = nullptr;
-    QSpinBox *m_memorySize = nullptr;
-    QPlainTextEdit *m_memoryData = nullptr;
-    QHash<quint32, QTreeWidgetItem *> m_peripheralItems;
-    quint32 m_memoryRequestAddress = 0;
+    QTabWidget *m_tabs = nullptr;
+    QWidget *m_memoryTab = nullptr;
+    QWidget *m_peripheralTab = nullptr;
+    HexWidget *m_memory = nullptr;
+    QLabel *m_memoryStatus = nullptr;
+    QPushButton *m_memoryGoto = nullptr;
+    QPushButton *m_memoryPrevious = nullptr;
+    QPushButton *m_memoryNext = nullptr;
+    QPushButton *m_memoryApply = nullptr;
+    QPushButton *m_memoryDiscard = nullptr;
+    QQueue<QTreeWidgetItem *> m_peripheralReads;
+    bool m_peripheralRefreshInFlight = false;
+    QByteArray m_memoryOriginal;
+    quint32 m_memoryAddress = 0x20000000;
+    quint64 m_memoryGeneration = 0;
+    bool m_memoryReadPending = false;
+    bool m_memoryValid = false;
+    bool m_memoryMoveCursor = true;
+    bool m_memoryApplying = false;
     quint16 m_serverPort = 0;
     bool m_updating = false;
 };

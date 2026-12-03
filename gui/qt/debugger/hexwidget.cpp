@@ -36,6 +36,10 @@ void HexWidget::setData(const QByteArray &ba) {
     m_data = ba;
     m_modified.resize(m_data.size());
     m_modified.fill(0);
+    if (m_externalAddressSpace) {
+        m_stack.clear();
+        resetSelection();
+    }
     resetLiveChanges(true);
     adjust();
 }
@@ -50,11 +54,16 @@ void HexWidget::setDataSize(int size) {
     adjust();
 }
 
-void HexWidget::setBase(int address) {
+void HexWidget::setBase(quint32 address) {
     if (m_base != address) {
         m_base = address;
         resetLiveChanges();
     }
+    adjust();
+}
+
+void HexWidget::setExternalAddressSpace() {
+    m_externalAddressSpace = true;
     adjust();
 }
 
@@ -101,7 +110,7 @@ void HexWidget::appendData(const QByteArray &ba) {
 }
 
 int HexWidget::refreshVisibleData() {
-    if (m_size <= 0 || m_lineStart < 0 || m_lineEnd < m_lineStart) {
+    if (m_externalAddressSpace || m_size <= 0 || m_lineStart < 0 || m_lineEnd < m_lineStart) {
         return 0;
     }
 
@@ -142,7 +151,7 @@ int HexWidget::refreshVisibleData() {
 void HexWidget::scroll(int value) {
     adjust();
 
-    if (!m_scrollable || !isEnabled()) {
+    if (m_externalAddressSpace || !m_scrollable || !isEnabled()) {
         return;
     }
 
@@ -314,7 +323,7 @@ void HexWidget::adjust() {
     m_gap = m_charWidth / 2;
     m_addrLoc = m_gap;
 
-    m_dataLine = m_addrLoc + (6 * m_charWidth) + m_charWidth;
+    m_dataLine = m_addrLoc + ((m_externalAddressSpace ? 8 : 6) + 1) * m_charWidth;
     m_dataLoc = m_dataLine + m_charWidth;
 
     int xWidth = m_dataLoc + (m_bytesPerLine * 3 * m_charWidth);
@@ -388,26 +397,31 @@ void HexWidget::undo() {
             m_modified[i] = m_modified[i] - 1;
         }
         setCursorOffset(entry.addr);
+        emit dataEdited();
     }
 }
 
 void HexWidget::overwrite(int addr, char c) {
     int address = addr / 2;
+    if (address >= m_data.size()) return;
     stack_entry_t entry{addr, m_data.mid(address, 1)};
     m_stack.push(entry);
     m_data[address] = c;
     m_modified[address] = m_modified[address] + 1;
+    emit dataEdited();
 }
 
 void HexWidget::overwrite(int addr, const QByteArray &ba) {
     int address = addr / 2;
     stack_entry_t entry{addr, m_data.mid(address, ba.size())};
     int len = entry.ba.size();
+    if (!len) return;
     m_stack.push(std::move(entry));
     m_data.replace(address, len, QByteArray::fromRawData(ba.constData(), len));
     for (int i = address; i < address + len; i++) {
         m_modified[i] = m_modified[i] + 1;
     }
+    emit dataEdited();
 }
 
 void HexWidget::paintEvent(QPaintEvent *event) {
@@ -453,18 +467,22 @@ void HexWidget::paintEvent(QPaintEvent *event) {
         int xAscii = m_asciiLoc - xOffset;
         int lineAddr = m_lineStart + row * m_bytesPerLine;
         int addr = lineAddr;
-        if (addr + m_base > 0xffffff) { break; }
+        const quint64 firstAddress = quint64(m_base) + lineAddr;
+        const quint32 addressLimit = m_externalAddressSpace ? 0xFFFFFFFFu : 0xFFFFFFu;
+        if (firstAddress > addressLimit ||
+            (m_externalAddressSpace && addr >= m_size)) break;
         painter.setPen(cText);
-        painter.drawText(xAddr, y, int2hex(m_base + lineAddr, 6));
+        painter.drawText(xAddr, y, int2hex(static_cast<quint32>(firstAddress), m_externalAddressSpace ? 8 : 6));
         for (int col = 0; col < m_bytesPerLine && addr < m_size; col++, addr++) {
+            if (quint64(m_base) + addr > addressLimit) break;
             painter.setPen(cText);
             uint8_t data = static_cast<uint8_t>(m_data[addr]);
-            uint8_t flags = debug.addr[addr + m_base];
+            uint8_t flags = m_externalAddressSpace ? 0 : debug.addr[addr + m_base];
             bool selected = addr >= m_selectStart && addr <= m_selectEnd;
             bool modified = !m_modified.isEmpty() && m_modified[addr];
             const bool dimByte = ((m_dimZeroBytes && data == 0x00) || (m_dimFFBytes && data == 0xFF))
                 && !(flags & (DBG_MASK_READ | DBG_MASK_WRITE | DBG_MASK_EXEC));
-            const bool highlighted = m_highlightedAddr >= 0 && (m_base + addr) == m_highlightedAddr;
+            const bool highlighted = m_highlightedAddr >= 0 && (m_base + addr) == static_cast<quint32>(m_highlightedAddr);
             const int xDataStart = xData;
             const int xAsciiStart = xAscii;
             QRect dataCellRect;
