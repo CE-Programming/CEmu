@@ -1,4 +1,5 @@
 #include "armdebugger.h"
+#include "armdisassemblywidget.h"
 #include "debugger/hexwidget.h"
 
 #include <QtGui/QCloseEvent>
@@ -17,6 +18,7 @@
 #include <QtWidgets/QTreeWidget>
 #include <QtWidgets/QVBoxLayout>
 
+#include <algorithm>
 #include <array>
 #include <limits>
 
@@ -31,6 +33,8 @@ struct MemoryRegion {
 };
 
 constexpr quint32 MemoryPageSize = 512;
+constexpr quint32 DisassemblyWindowSize = 128;
+constexpr qsizetype ProgramCounterRegister = 15;
 constexpr std::array<MemoryRegion, 2> MemoryRegions = {{
     {0x00000000, 0x00040000, false}, // SAMD21E18A flash
     {0x20000000, 0x20008000, true},  // SAMD21E18A SRAM
@@ -203,6 +207,12 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
         m_memory->setData({});
         m_memoryMoveCursor = true;
         m_memoryStatus->setText(tr("Reconnect to read memory."));
+        m_breakpoints->setRowCount(0);
+        m_breakpointAddresses.clear();
+        m_pendingBreakpoints.clear();
+        m_disassembly->setBreakpoints(m_breakpointAddresses);
+        m_disassembly->clear();
+        m_disassemblyStatus->setText(tr("Reconnect to disassemble."));
         setTargetRunning(true);
     });
     connect(&m_client, &ArmGdbClient::errorOccurred, this,
@@ -213,6 +223,12 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     });
     connect(&m_client, &ArmGdbClient::targetStopped, this, [this](unsigned int signal) {
         m_status->setText(tr("ARM target halted (signal %1)").arg(signal));
+        m_programCounter.reset();
+        m_disassemblyAddress.reset();
+        m_disassemblyHistory.clear();
+        ++m_disassemblyGeneration;
+        m_disassembly->clear();
+        m_disassemblyStatus->setText(tr("Reading the program counter…"));
         setTargetRunning(false);
         refreshMemoryView();
         refreshRegisters();
@@ -225,23 +241,41 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
             m_registers->item(row, 1)->setText(formatValue(registers[row], 4));
         }
         m_updating = false;
+        const quint32 programCounter = registers[ProgramCounterRegister] & ~1u;
+        if (m_programCounter == programCounter) return;
+        m_programCounter = programCounter;
+        if (m_disassemblyAddress) {
+            m_disassembly->setProgramCounter(programCounter);
+        } else {
+            ++m_disassemblyGeneration;
+            refreshDisassembly();
+        }
+        updateDisassemblyControls();
+    });
+    connect(&m_client, &ArmGdbClient::registerWritten, this, [this](unsigned int index, bool success) {
+        if ((!success || index == ProgramCounterRegister) && m_client.isReady() && !m_client.isRunning()) {
+            if (!success) m_status->setText(tr("Could not write ARM register."));
+            m_client.requestRegisters();
+        }
     });
     connect(&m_client, &ArmGdbClient::breakpointChanged, this,
             [this](quint32 address, bool inserted, bool success) {
+        m_pendingBreakpoints.remove(address);
+        if (!m_client.isReady()) return;
         if (!success) {
             m_status->setText(tr("Could not update ARM breakpoint at %1").arg(formatValue(address, 4)));
             return;
         }
         if (inserted) {
-            for (int row = 0; row != m_breakpoints->rowCount(); ++row) {
-                if (m_breakpoints->item(row, 0)->data(Qt::UserRole).toUInt() == address) return;
-            }
+            if (m_breakpointAddresses.contains(address)) return;
+            m_breakpointAddresses.insert(address);
             const int row = m_breakpoints->rowCount();
             m_breakpoints->insertRow(row);
             auto *item = new QTableWidgetItem(formatValue(address, 4));
             item->setData(Qt::UserRole, address);
             m_breakpoints->setItem(row, 0, item);
         } else {
+            m_breakpointAddresses.remove(address);
             for (int row = 0; row != m_breakpoints->rowCount(); ++row) {
                 if (m_breakpoints->item(row, 0)->data(Qt::UserRole).toUInt() == address) {
                     m_breakpoints->removeRow(row);
@@ -249,6 +283,7 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
                 }
             }
         }
+        m_disassembly->setBreakpoints(m_breakpointAddresses);
     });
 }
 
@@ -299,14 +334,19 @@ void ArmDebugger::buildUi() {
     layout->addLayout(controls);
 
     m_tabs = new QTabWidget(this);
-    auto *cpuTab = new QWidget(m_tabs);
-    auto *cpuLayout = new QHBoxLayout(cpuTab);
-    auto *splitter = new QSplitter(Qt::Horizontal, cpuTab);
+    m_cpuTab = new QWidget(m_tabs);
+    auto *cpuLayout = new QHBoxLayout(m_cpuTab);
+    auto *splitter = new QSplitter(Qt::Horizontal, m_cpuTab);
     m_registers = new QTableWidget(RegisterNames.size(), 2, splitter);
     m_registers->setHorizontalHeaderLabels({tr("Register"), tr("Value")});
-    m_registers->verticalHeader()->hide();
     m_registers->horizontalHeader()->setStretchLastSection(true);
     m_registers->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    auto *registerRows = m_registers->verticalHeader();
+    const int registerRowHeight = m_registers->fontMetrics().height() + 6;
+    registerRows->setSectionResizeMode(QHeaderView::Fixed);
+    registerRows->setMinimumSectionSize(registerRowHeight);
+    registerRows->setDefaultSectionSize(registerRowHeight);
+    registerRows->hide();
     for (qsizetype row = 0; row != RegisterNames.size(); ++row) {
         auto *name = new QTableWidgetItem(QString::fromLatin1(RegisterNames[row]));
         name->setFlags(name->flags() & ~Qt::ItemIsEditable);
@@ -326,6 +366,22 @@ void ArmDebugger::buildUi() {
 
     auto *right = new QWidget(splitter);
     auto *rightLayout = new QVBoxLayout(right);
+    auto *codeControls = new QHBoxLayout;
+    m_disassemblyPc = new QPushButton(tr("Go to PC"), right);
+    m_disassemblyGoto = new QPushButton(tr("Go to Address"), right);
+    m_disassemblyBack = new QPushButton(tr("Back"), right);
+    m_disassemblyNext = new QPushButton(tr("Next Instructions"), right);
+    codeControls->addWidget(m_disassemblyPc);
+    codeControls->addWidget(m_disassemblyGoto);
+    codeControls->addWidget(m_disassemblyBack);
+    codeControls->addWidget(m_disassemblyNext);
+    codeControls->addStretch();
+    rightLayout->addLayout(codeControls);
+    m_disassembly = new ArmDisassemblyWidget(right);
+    m_disassembly->setToolTip(tr("Right-click an instruction to toggle a breakpoint or open it in Memory."));
+    rightLayout->addWidget(m_disassembly, 4);
+    m_disassemblyStatus = new QLabel(tr("Halt the ARM target to disassemble."), right);
+    rightLayout->addWidget(m_disassemblyStatus);
     auto *breakGroup = new QGroupBox(tr("Virtual breakpoints"), right);
     auto *breakLayout = new QVBoxLayout(breakGroup);
     m_breakpoints = new QTableWidget(0, 1, breakGroup);
@@ -340,14 +396,14 @@ void ArmDebugger::buildUi() {
     breakButtons->addWidget(removeBreak);
     breakLayout->addWidget(m_breakpoints);
     breakLayout->addLayout(breakButtons);
-    rightLayout->addWidget(breakGroup);
+    rightLayout->addWidget(breakGroup, 1);
 
     splitter->addWidget(m_registers);
     splitter->addWidget(right);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
     cpuLayout->addWidget(splitter);
-    m_tabs->addTab(cpuTab, tr("CPU"));
+    m_tabs->addTab(m_cpuTab, tr("CPU & Disassembly"));
 
     m_memoryTab = new QWidget(m_tabs);
     auto *memoryLayout = new QVBoxLayout(m_memoryTab);
@@ -399,6 +455,7 @@ void ArmDebugger::buildUi() {
 
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
         m_peripheralReads.clear();
+        if (m_tabs->currentWidget() == m_cpuTab) refreshDisassembly();
         if (m_tabs->currentWidget() == m_peripheralTab) refreshPeripherals();
         if (m_tabs->currentWidget() == m_memoryTab) refreshMemoryView();
     });
@@ -415,6 +472,28 @@ void ArmDebugger::buildUi() {
     connect(m_refresh, &QPushButton::clicked, this, &ArmDebugger::refreshRegisters);
     connect(addBreak, &QPushButton::clicked, this, &ArmDebugger::addBreakpoint);
     connect(removeBreak, &QPushButton::clicked, this, &ArmDebugger::removeBreakpoint);
+    connect(m_disassemblyPc, &QPushButton::clicked, this, [this] { gotoDisassemblyAddress(std::nullopt); });
+    connect(m_disassemblyGoto, &QPushButton::clicked, this, [this] {
+        quint32 address;
+        if (promptAddress(m_disassemblyAddress.value_or(m_programCounter.value_or(0)), address)) {
+            gotoDisassemblyAddress(address);
+        }
+    });
+    connect(m_disassemblyNext, &QPushButton::clicked, this, [this] {
+        if (const auto next = m_disassembly->nextAddress()) gotoDisassemblyAddress(*next);
+    });
+    connect(m_disassemblyBack, &QPushButton::clicked, this, [this] {
+        if (m_disassemblyHistory.isEmpty()) return;
+        m_disassemblyAddress = m_disassemblyHistory.pop();
+        ++m_disassemblyGeneration;
+        refreshDisassembly();
+    });
+    connect(m_disassembly, &ArmDisassemblyWidget::gotoAddressRequested, this,
+            [this](quint32 address) { gotoDisassemblyAddress(address); });
+    connect(m_disassembly, &ArmDisassemblyWidget::showMemoryRequested, this, &ArmDebugger::gotoMemoryAddress);
+    connect(m_disassembly, &ArmDisassemblyWidget::breakpointToggled, this, [this](quint32 address) {
+        changeBreakpoint(address, !m_breakpointAddresses.contains(address));
+    });
     connect(m_memoryGoto, &QPushButton::clicked, this, [this] {
         quint32 address;
         const quint32 selected = m_memoryValid ? m_memory->getBase() + m_memory->getOffset() : m_memoryAddress;
@@ -509,11 +588,17 @@ void ArmDebugger::setTargetRunning(bool running) {
         ++m_memoryGeneration;
         m_memoryValid = false;
         m_peripheralReads.clear();
-        if (connected) m_memoryStatus->setText(tr("Halt the ARM target to refresh memory."));
+        m_programCounter.reset();
+        ++m_disassemblyGeneration;
+        if (connected) {
+            m_memoryStatus->setText(tr("Halt the ARM target to refresh memory."));
+            m_disassemblyStatus->setText(tr("Halt the ARM target to refresh disassembly."));
+        }
     } else if (hasMemoryEdits()) {
         m_memoryStatus->setText(tr("RAM · Unapplied edits."));
     }
     updateMemoryControls();
+    updateDisassemblyControls();
 }
 
 void ArmDebugger::refreshRegisters() {
@@ -715,6 +800,7 @@ void ArmDebugger::verifyMemoryEdits(const QByteArray &edits, bool writesSucceede
             m_memoryStatus->setText(tr("Could not read back RAM after writing."));
         }
         setTargetRunning(false);
+        refreshDisassembly();
     });
 }
 
@@ -731,17 +817,83 @@ bool ArmDebugger::promptAddress(quint32 initial, quint32 &address) {
     return false;
 }
 
+void ArmDebugger::gotoDisassemblyAddress(std::optional<quint32> address) {
+    if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying) return;
+    if (address) *address &= ~1u;
+    if (m_disassemblyAddress != address) {
+        m_disassemblyHistory.push(m_disassemblyAddress);
+        m_disassemblyAddress = address;
+    }
+    ++m_disassemblyGeneration;
+    refreshDisassembly();
+}
+
+void ArmDebugger::refreshDisassembly() {
+    if (m_tabs->currentWidget() != m_cpuTab || !m_client.isReady() || m_client.isRunning() ||
+        m_memoryApplying || !m_programCounter) return;
+    const quint32 address = m_disassemblyAddress.value_or(*m_programCounter);
+    m_disassembly->clear();
+    const auto *region = memoryRegion(address);
+    if (!region) {
+        m_disassemblyStatus->setText(tr("No executable memory at %1.").arg(formatValue(address, 4)));
+        updateDisassemblyControls();
+        return;
+    }
+    m_disassemblyStatus->setText(tr("Reading Thumb instructions at %1…").arg(formatValue(address, 4)));
+    if (m_disassemblyReadPending) {
+        updateDisassemblyControls();
+        return;
+    }
+
+    m_disassemblyReadPending = true;
+    updateDisassemblyControls();
+    const quint32 size = std::min(DisassemblyWindowSize, region->end - address);
+    m_client.readMemory(address, size, [this, address, generation = m_disassemblyGeneration]
+                        (bool success, const QByteArray &data) {
+        m_disassemblyReadPending = false;
+        if (!m_client.isReady() || m_client.isRunning() || !m_programCounter) return;
+        if (generation != m_disassemblyGeneration) {
+            refreshDisassembly();
+            return;
+        }
+        if (success) {
+            m_disassembly->setInstructions(address, data, *m_programCounter);
+            m_disassemblyStatus->setText(tr("Thumb · %1").arg(formatValue(address, 4)));
+        } else {
+            m_disassemblyStatus->setText(tr("Could not read instructions at %1.").arg(formatValue(address, 4)));
+        }
+        updateDisassemblyControls();
+    });
+}
+
+void ArmDebugger::updateDisassemblyControls() {
+    const bool halted = m_client.isReady() && !m_client.isRunning() && !m_memoryApplying && m_programCounter.has_value();
+    const auto next = m_disassembly->nextAddress();
+    m_disassembly->setEnabled(halted && !m_disassemblyReadPending);
+    m_disassemblyGoto->setEnabled(halted);
+    m_disassemblyPc->setEnabled(halted);
+    m_disassemblyBack->setEnabled(halted && !m_disassemblyHistory.isEmpty());
+    m_disassemblyNext->setEnabled(halted && !m_disassemblyReadPending && next && memoryRegion(*next));
+}
+
 void ArmDebugger::addBreakpoint() {
-    bool accepted = false;
-    const QString text = QInputDialog::getText(this, tr("Add ARM breakpoint"), tr("Address"),
-                                               QLineEdit::Normal, QStringLiteral("0x00000000"), &accepted);
-    quint32 address = 0;
-    if (accepted && parseValue(text, address)) m_client.addBreakpoint(address);
+    if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying) return;
+    quint32 address;
+    if (promptAddress(m_programCounter.value_or(0), address)) changeBreakpoint(address, true);
 }
 
 void ArmDebugger::removeBreakpoint() {
     const int row = m_breakpoints->currentRow();
-    if (row >= 0) m_client.removeBreakpoint(m_breakpoints->item(row, 0)->data(Qt::UserRole).toUInt());
+    if (row >= 0) changeBreakpoint(m_breakpoints->item(row, 0)->data(Qt::UserRole).toUInt(), false);
+}
+
+void ArmDebugger::changeBreakpoint(quint32 address, bool insert) {
+    address &= ~1u;
+    if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying ||
+        m_pendingBreakpoints.contains(address) || m_breakpointAddresses.contains(address) == insert) return;
+    m_pendingBreakpoints.insert(address);
+    if (insert) m_client.addBreakpoint(address);
+    else m_client.removeBreakpoint(address);
 }
 
 bool ArmDebugger::parseValue(const QString &text, quint32 &value) {

@@ -29,11 +29,15 @@ source lines.
 The Qt build also includes a lightweight client under **Debug > ARM
 Coprocessor Debugger**. If no port was selected on the command line, opening
 the window starts the same local RSP server on an ephemeral port. The window
-provides CPU register editing, run/halt/step/reset controls, virtual
-breakpoints, a hex/ASCII memory view, and a searchable view of the modeled
-SAMD21 peripheral registers. It deliberately communicates through RSP rather than
-accessing the ARM core directly, so it exercises the same debugger interface
-as an external GDB client.
+provides CPU register editing, run/halt/step/reset controls, Thumb
+disassembly, virtual breakpoints, a hex/ASCII memory view, and a searchable
+view of the modeled SAMD21 peripheral registers. It communicates through RSP
+and exercises the same debugger interface as an external GDB client.
+
+**CPU & Disassembly** shows the instructions at the program counter when
+the ARM target halts. Use **Go to Address** to browse flash or SRAM and
+**Go to PC** to return. Right-click an instruction to toggle a virtual
+breakpoint, show its bytes in **Memory**, or follow a direct branch target.
 
 On the **Memory** tab, use **Go to Address** or page through flash and SRAM
 while the ARM target is halted. SRAM edits are staged until **Apply** writes

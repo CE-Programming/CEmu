@@ -394,12 +394,21 @@ HEADERS  += \
     gotodialog.h
 
 contains(DEFINES, COPROC_DEBUG_SUPPORT) {
+    # For vcpkg, include the selected triplet's lib/pkgconfig in PKG_CONFIG_PATH.
+    CONFIG += link_pkgconfig
+    PKGCONFIG += capstone
+    RESOURCES += capstoneNotices
+    capstoneNotices.files = resources/licenses/capstone.txt resources/licenses/capstone-llvm.txt
+    capstoneNotices.prefix = /licenses
+    capstoneNotices.base = resources/licenses
     SOURCES += \
         armdebugger.cpp \
+        armdisassemblywidget.cpp \
         armgdbclient.cpp \
         armgdbserver.cpp
     HEADERS += \
         armdebugger.h \
+        armdisassemblywidget.h \
         armgdbclient.h \
         armgdbserver.h
 }

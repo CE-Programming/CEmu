@@ -5,9 +5,14 @@
 
 #include <QtCore/QHash>
 #include <QtCore/QQueue>
+#include <QtCore/QSet>
+#include <QtCore/QStack>
 #include <QtCore/QTimer>
 #include <QtWidgets/QDialog>
 
+#include <optional>
+
+class ArmDisassemblyWidget;
 class HexWidget;
 class QCheckBox;
 class QCloseEvent;
@@ -64,8 +69,12 @@ private:
     void writeMemoryEdits(const QByteArray &edits, qsizetype start = 0);
     void verifyMemoryEdits(const QByteArray &edits, bool writesSucceeded);
     bool promptAddress(quint32 initial, quint32 &address);
+    void gotoDisassemblyAddress(std::optional<quint32> address);
+    void refreshDisassembly();
+    void updateDisassemblyControls();
     void addBreakpoint();
     void removeBreakpoint();
+    void changeBreakpoint(quint32 address, bool insert);
     static bool parseValue(const QString &text, quint32 &value);
     static QString formatValue(quint32 value, unsigned int width);
     static quint32 littleEndianValue(const QByteArray &data);
@@ -86,6 +95,7 @@ private:
     QLineEdit *m_filter = nullptr;
     QCheckBox *m_autoRefresh = nullptr;
     QTabWidget *m_tabs = nullptr;
+    QWidget *m_cpuTab = nullptr;
     QWidget *m_memoryTab = nullptr;
     QWidget *m_peripheralTab = nullptr;
     HexWidget *m_memory = nullptr;
@@ -95,6 +105,19 @@ private:
     QPushButton *m_memoryNext = nullptr;
     QPushButton *m_memoryApply = nullptr;
     QPushButton *m_memoryDiscard = nullptr;
+    ArmDisassemblyWidget *m_disassembly = nullptr;
+    QPushButton *m_disassemblyBack = nullptr;
+    QPushButton *m_disassemblyNext = nullptr;
+    QPushButton *m_disassemblyGoto = nullptr;
+    QPushButton *m_disassemblyPc = nullptr;
+    QLabel *m_disassemblyStatus = nullptr;
+    QSet<quint32> m_breakpointAddresses;
+    QSet<quint32> m_pendingBreakpoints;
+    std::optional<quint32> m_programCounter;
+    std::optional<quint32> m_disassemblyAddress;
+    QStack<std::optional<quint32>> m_disassemblyHistory;
+    quint64 m_disassemblyGeneration = 0;
+    bool m_disassemblyReadPending = false;
     QQueue<QTreeWidgetItem *> m_peripheralReads;
     bool m_peripheralRefreshInFlight = false;
     QByteArray m_memoryOriginal;

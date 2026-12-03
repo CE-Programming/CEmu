@@ -39,5 +39,17 @@
       "platform": "linux"
     }
   ],
+  "features": {
+    "arm-debugger": {
+      "description": "Thumb disassembly in the ARM coprocessor debugger.",
+      "dependencies": [
+        {
+          "name": "capstone",
+          "default-features": false,
+          "features": [ "arm" ]
+        }
+      ]
+    }
+  },
   "builtin-baseline": "127402f1c75bb3d5ff6bce04b285faa4930a5aca"
 }

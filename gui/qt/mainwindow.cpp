@@ -25,6 +25,7 @@
 #include "../../tests/autotester/autotester.h"
 
 #include <QtCore/QBuffer>
+#include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QLocale>
 #include <QtCore/QProcess>
@@ -2457,6 +2458,14 @@ void MainWindow::showAbout() {
 
     aboutBox->setTextInteractionFlags(Qt::TextSelectableByMouse);
     aboutBox->setTextFormat(Qt::RichText);
+#ifdef COPROC_DEBUG_SUPPORT
+    QFile capstoneLicense(QStringLiteral(":/licenses/capstone.txt"));
+    QFile llvmLicense(QStringLiteral(":/licenses/capstone-llvm.txt"));
+    if (capstoneLicense.open(QIODevice::ReadOnly) && llvmLicense.open(QIODevice::ReadOnly)) {
+        aboutBox->setDetailedText(QString::fromUtf8(capstoneLicense.readAll()) + QStringLiteral("\n")
+                                  + QString::fromUtf8(llvmLicense.readAll()));
+    }
+#endif
     aboutBox->setWindowModality(Qt::NonModal);
     aboutBox->setAttribute(Qt::WA_DeleteOnClose);
     aboutBox->show();

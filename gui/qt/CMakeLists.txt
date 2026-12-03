@@ -7,6 +7,9 @@ endif()
 
 option(DEPS_RELEASE_ONLY "Build only release versions of vcpkg dependencies" OFF)
 option(COPROC_DEBUG_SUPPORT "Build ARM coprocessor debugging support" ON)
+if(COPROC_DEBUG_SUPPORT)
+    list(APPEND VCPKG_MANIFEST_FEATURES arm-debugger)
+endif()
 
 if(DEPS_RELEASE_ONLY)
     if(NOT DEFINED VCPKG_TARGET_TRIPLET)
@@ -188,6 +191,7 @@ set(CEmu_Sources
 if(COPROC_DEBUG_SUPPORT)
     list(APPEND CEmu_Sources
         armdebugger.cpp armdebugger.h
+        armdisassemblywidget.cpp armdisassemblywidget.h
         armgdbclient.cpp armgdbclient.h
         armgdbserver.cpp armgdbserver.h
     )
@@ -249,6 +253,14 @@ target_compile_definitions(CEmu PRIVATE
 
 if(COPROC_DEBUG_SUPPORT)
     target_compile_definitions(CEmu PRIVATE COPROC_DEBUG_SUPPORT)
+    find_package(capstone CONFIG REQUIRED)
+    target_include_directories(CEmu SYSTEM PRIVATE "${capstone_INCLUDE_DIR}/capstone")
+    target_link_libraries(CEmu PRIVATE capstone::capstone)
+    qt_add_resources(CEmu capstone_notices
+        PREFIX "/licenses"
+        BASE resources/licenses
+        FILES resources/licenses/capstone.txt resources/licenses/capstone-llvm.txt
+    )
 endif()
 
 if(CYGWIN OR NOT WIN32)
