@@ -205,6 +205,7 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
     connect(&m_client, &ArmGdbClient::disconnected, this, [this] {
         m_status->setText(tr("Disconnected"));
         clearRegisterValues();
+        m_cycleBaseline = 0;
         m_memoryApplying = false;
         m_memoryOriginal.clear();
         m_memory->setData({});
@@ -235,6 +236,12 @@ ArmDebugger::ArmDebugger(QWidget *parent) : QDialog(parent) {
         setTargetRunning(false);
         refreshMemoryView();
         refreshRegisters();
+    });
+    connect(&m_client, &ArmGdbClient::cycleCountReceived, this, [this](quint64 cycles) {
+        if (m_client.isRunning()) return;
+        if (cycles < m_cycleBaseline) m_cycleBaseline = 0;
+        m_cycles = cycles;
+        updateCycleCount();
     });
     connect(&m_client, &ArmGdbClient::registersReceived, this,
             [this](const QVector<quint32> &registers) {
@@ -338,7 +345,11 @@ void ArmDebugger::buildUi() {
     m_cpuTab = new QWidget(m_tabs);
     auto *cpuLayout = new QHBoxLayout(m_cpuTab);
     auto *splitter = new QSplitter(Qt::Horizontal, m_cpuTab);
-    m_registers = new QTableWidget(RegisterNames.size(), 2, splitter);
+    auto *left = new QWidget(splitter);
+    auto *registerLayout = new QVBoxLayout(left);
+    registerLayout->setContentsMargins(0, 0, 0, 0);
+    m_registers = new QTableWidget(RegisterNames.size(), 2, left);
+    registerLayout->addWidget(m_registers);
     m_registers->setHorizontalHeaderLabels({tr("Register"), tr("Value")});
     m_registers->horizontalHeader()->setStretchLastSection(true);
     m_registers->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -363,6 +374,23 @@ void ArmDebugger::buildUi() {
             return;
         }
         m_client.writeRegister(static_cast<unsigned int>(item->row()), value);
+    });
+
+    auto *cycleControls = new QHBoxLayout;
+    cycleControls->addWidget(new QLabel(tr("Cycles"), left));
+    m_cycleCount = new QLabel(left);
+    m_cycleCount->setAccessibleName(tr("ARM cycles"));
+    m_cycleCount->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_cycleCount->setToolTip(tr("ARM execution cycles, including modeled wait states."));
+    cycleControls->addWidget(m_cycleCount, 1);
+    m_zeroCycles = new QPushButton(tr("Zero"), left);
+    m_zeroCycles->setToolTip(tr("Start measuring ARM cycles from the current stop."));
+    cycleControls->addWidget(m_zeroCycles);
+    registerLayout->addLayout(cycleControls);
+    connect(m_zeroCycles, &QPushButton::clicked, this, [this] {
+        if (!m_cycles) return;
+        m_cycleBaseline = *m_cycles;
+        updateCycleCount();
     });
 
     auto *right = new QWidget(splitter);
@@ -399,7 +427,7 @@ void ArmDebugger::buildUi() {
     breakLayout->addLayout(breakButtons);
     rightLayout->addWidget(breakGroup, 1);
 
-    splitter->addWidget(m_registers);
+    splitter->addWidget(left);
     splitter->addWidget(right);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
@@ -615,6 +643,7 @@ void ArmDebugger::setTargetRunning(bool running) {
                                  : QAbstractItemView::NoEditTriggers);
     m_peripherals->setEditTriggers(QAbstractItemView::NoEditTriggers);
     if (running) {
+        m_cycles.reset();
         ++m_memoryGeneration;
         m_memoryValid = false;
         m_peripheralReads.clear();
@@ -627,14 +656,21 @@ void ArmDebugger::setTargetRunning(bool running) {
     } else if (hasMemoryEdits()) {
         m_memoryStatus->setText(tr("RAM · Unapplied edits."));
     }
+    updateCycleCount();
     updateMemoryControls();
     updateDisassemblyControls();
 }
 
 void ArmDebugger::refreshRegisters() {
     if (!m_client.isReady() || m_client.isRunning() || m_memoryApplying) return;
+    m_client.requestCycleCount();
     m_client.requestRegisters();
     refreshPeripherals();
+}
+
+void ArmDebugger::updateCycleCount() {
+    m_cycleCount->setText(m_cycles ? QString::number(*m_cycles - m_cycleBaseline) : QStringLiteral("—"));
+    m_zeroCycles->setEnabled(m_cycles.has_value());
 }
 
 void ArmDebugger::refreshPeripherals() {

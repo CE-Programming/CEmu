@@ -137,6 +137,7 @@ static void run_quantum(arm_t *arm, bool limited) {
 #ifdef COPROC_DEBUG_SUPPORT
     if (!arm->gdb.stopped &&
         (!limited || arm->cycles < arm->cycle_limit || arm->gdb.step_pending)) {
+        const uint64_t start_cycles = arm->cycles;
 #else
     if (!limited || arm->cycles < arm->cycle_limit) {
 #endif
@@ -154,6 +155,8 @@ static void run_quantum(arm_t *arm, bool limited) {
             }
         } while (++i && !arm->sync.slp && !arm->gdb.stopped &&
                  (!limited || arm->cycles < arm->cycle_limit));
+        /* Count CPU timing without scheduler realignment or clock-gated sleep. */
+        arm->execution_cycles += arm->cycles - start_cycles;
 #else
         } while (++i && !arm->sync.slp &&
                  (!limited || arm->cycles < arm->cycle_limit));
@@ -224,6 +227,7 @@ arm_t *arm_create(void) {
                         arm->cycles = 0;
                         arm->cycle_limit = 0;
 #ifdef COPROC_DEBUG_SUPPORT
+                        arm->execution_cycles = 0;
                         memset(&arm->gdb, 0, sizeof(arm->gdb));
 #endif
                         arm->debug = false;
@@ -466,6 +470,13 @@ bool arm_debug_resume(arm_t *arm, bool step) {
     }
     sync_leave(&arm->sync);
     return true;
+}
+
+uint64_t arm_debug_get_cycles(arm_t *arm) {
+    sync_enter(&arm->sync);
+    const uint64_t cycles = arm->execution_cycles;
+    sync_leave(&arm->sync);
+    return cycles;
 }
 
 static uint32_t debug_xpsr(const arm_cpu_t *cpu) {

@@ -283,6 +283,14 @@ void ArmGdbServer::processPacket(const QByteArray &packet) {
         QByteArray reply(1, count == available ? 'l' : 'm');
         reply += TargetXml.sliced(offset, count);
         sendPacket(reply);
+    } else if (packet == "qCEmuCycles") {
+        bool stopped = false;
+        arm_debug_stop_reason_t reason = ARM_DEBUG_STOP_NONE;
+        if (arm_debug_status(arm, &stopped, &reason) && stopped) {
+            sendPacket(QByteArray::number(arm_debug_get_cycles(arm), 16));
+        } else {
+            sendError();
+        }
     } else if (packet == "qAttached") {
         sendPacket("1");
     } else if (packet == "qC") {

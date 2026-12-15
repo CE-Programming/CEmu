@@ -35,6 +35,7 @@ struct arm {
     uint64_t cycles;
     uint64_t cycle_limit;
 #ifdef COPROC_DEBUG_SUPPORT
+    uint64_t execution_cycles;
     arm_debug_state_t gdb;
 #endif
     bool debug;

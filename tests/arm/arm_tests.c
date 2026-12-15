@@ -1244,6 +1244,11 @@ static void test_arm_remote_debug_control(void) {
               arm_debug_add_breakpoint(arm, address + 2),
           "remote debugger installs software breakpoints");
 
+    const uint64_t initial_cycles = arm_debug_get_cycles(arm);
+    arm_set_time(arm, UINT64_C(1) << 40);
+    CHECK(arm_debug_get_cycles(arm) == initial_cycles,
+          "aligning ARM scheduler time does not change the execution cycle count");
+    arm_set_time(arm, 0);
     arm_advance_to(arm, UINT64_C(1024));
     CHECK(arm_debug_resume(arm, false) &&
               wait_for_debug_stop(arm, ARM_DEBUG_STOP_BREAKPOINT),
@@ -1251,6 +1256,8 @@ static void test_arm_remote_debug_control(void) {
     CHECK(arm_debug_get_registers(arm, &registers) &&
               registers.registers[15] == address,
           "breakpoint stop reports the matching instruction address");
+    CHECK(arm_debug_get_cycles(arm) == initial_cycles,
+          "stopping at a breakpoint does not charge cycles for that instruction");
 
     CHECK(arm_debug_resume(arm, false) &&
               wait_for_debug_stop(arm, ARM_DEBUG_STOP_BREAKPOINT),
@@ -1265,6 +1272,8 @@ static void test_arm_remote_debug_control(void) {
     CHECK(arm_debug_get_registers(arm, &registers) &&
               registers.registers[15] == address + 4,
           "single-step reports the following instruction address");
+    CHECK(arm_debug_get_cycles(arm) == initial_cycles + 2,
+          "continuing and stepping over two SRAM NOPs charges two ARM cycles");
 
     CHECK(arm_debug_remove_breakpoint(arm, address) &&
               arm_debug_remove_breakpoint(arm, address + 2),
@@ -1278,6 +1287,10 @@ static void test_arm_remote_debug_control(void) {
     sync_enter(&arm->sync);
     sync_sleep(&arm->sync);
     sync_leave(&arm->sync);
+    const uint64_t sleep_cycles = arm_debug_get_cycles(arm);
+    arm_advance_to(arm, arm_get_time(arm) + 1024);
+    CHECK(arm_debug_get_cycles(arm) == sleep_cycles,
+          "advancing scheduler time in deep sleep does not charge ARM cycles");
     arm_debug_detach(arm);
     sync_enter(&arm->sync);
     const bool sleep_preserved = arm->sync.slp;

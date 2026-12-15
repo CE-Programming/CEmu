@@ -292,6 +292,14 @@ void ArmGdbClient::requestRegisters() {
     });
 }
 
+void ArmGdbClient::requestCycleCount() {
+    enqueue("qCEmuCycles", [this](bool success, const QByteArray &reply) {
+        bool ok = false;
+        const quint64 cycles = reply.toULongLong(&ok, 16);
+        if (success && ok) emit cycleCountReceived(cycles);
+    });
+}
+
 void ArmGdbClient::writeRegister(unsigned int index, quint32 value) {
     enqueue("P" + QByteArray::number(index, 16) + "=" + encodeWord(value),
             [this, index](bool success, const QByteArray &reply) {

@@ -62,6 +62,7 @@ private:
     void clearRegisterValues();
     void setTargetRunning(bool running);
     void refreshRegisters();
+    void updateCycleCount();
     void refreshPeripherals();
     void refreshNextPeripheral();
     void readPeripheral(QTreeWidgetItem *item, std::function<void()> completed = {});
@@ -95,6 +96,10 @@ private:
     QPushButton *m_reset = nullptr;
     QPushButton *m_refresh = nullptr;
     QTableWidget *m_registers = nullptr;
+    QLabel *m_cycleCount = nullptr;
+    QPushButton *m_zeroCycles = nullptr;
+    std::optional<quint64> m_cycles;
+    quint64 m_cycleBaseline = 0;
     QTableWidget *m_breakpoints = nullptr;
     QTreeWidget *m_peripherals = nullptr;
     QLineEdit *m_filter = nullptr;

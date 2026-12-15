@@ -81,6 +81,7 @@ void arm_debug_detach(arm_t *arm);
 bool arm_debug_status(arm_t *arm, bool *stopped, arm_debug_stop_reason_t *reason);
 bool arm_debug_interrupt(arm_t *arm);
 bool arm_debug_resume(arm_t *arm, bool step);
+uint64_t arm_debug_get_cycles(arm_t *arm);
 bool arm_debug_get_registers(arm_t *arm, arm_debug_registers_t *registers);
 bool arm_debug_set_registers(arm_t *arm, const arm_debug_registers_t *registers, bool flush_pipeline);
 /* Non-destructive inspection; returns false for unsupported memory/registers. */

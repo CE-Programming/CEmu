@@ -27,6 +27,7 @@ public:
     [[nodiscard]] bool isIdle() const;
 
     void requestRegisters();
+    void requestCycleCount();
     void writeRegister(unsigned int index, quint32 value);
     void readMemory(quint32 address, quint32 size, ReplyHandler handler);
     void writeMemory(quint32 address, const QByteArray &data, std::function<void(bool)> handler);
@@ -44,6 +45,7 @@ signals:
     void targetRunning();
     void targetStopped(unsigned int signal);
     void registersReceived(const QVector<quint32> &registers);
+    void cycleCountReceived(quint64 cycles);
     void registerWritten(unsigned int index, bool success);
     void breakpointChanged(quint32 address, bool inserted, bool success);
     void consoleOutput(const QString &text);
