@@ -320,7 +320,7 @@ void ArmGdbServer::processPacket(const QByteArray &packet) {
                 char description[ARM_BOOTLOADER_DESCRIPTION_SIZE]{};
                 arm_get_cpu_snapshot(arm, &snapshot);
                 arm_get_bootloader_info(arm, description, sizeof(description));
-                sendConsole(tr("SAMD21E18A, %1, cycles=%2\n")
+                sendConsole(QStringLiteral("SAMD21E18A, %1, cycles=%2\n")
                                 .arg(QString::fromUtf8(description)).arg(snapshot.cycles));
             }
             sendPacket("OK");

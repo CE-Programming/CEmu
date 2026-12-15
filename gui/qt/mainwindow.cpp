@@ -768,6 +768,15 @@ MainWindow::MainWindow(CEmuOpts &cliOpts, QWidget *p) : QMainWindow(p), ui(new U
         m_portable = true;
     }
 
+    QLocale prefLocale = m_config->value(
+            SETTING_PREFERRED_LOCALE,
+            QLocale{m_config->value(SETTING_PREFERRED_LANG).toString()}).toLocale();
+    if (prefLocale != QLocale::C) {
+        translateSwitch(prefLocale);
+        ui->retranslateUi(this);
+        translateExtras(TRANSLATE_INIT);
+    }
+
     setupLuaUi();
 
     setAutoUpdates(m_config->value(SETTING_AUTOUPDATE, CEMU_RELEASE).toBool());
@@ -1222,6 +1231,9 @@ void MainWindow::translateExtras(int init) {
             if (dock->windowTitle() == TXT_SCRIPTING) {
                 dock->setWindowTitle(__TXT_SCRIPTING);
             }
+            if (dock->objectName() == QStringLiteral("debugLcdWidget_dock")) {
+                dock->setWindowTitle(tr("LCD Controller & Driver"));
+            }
         }
 
         m_varTableModel->retranslate();
@@ -1566,13 +1578,6 @@ void MainWindow::setup() {
         info->setWindowFlags(info->windowFlags() | Qt::WindowStaysOnTopHint);
         info->setAttribute(Qt::WA_DeleteOnClose);
         info->show();
-    }
-
-    QLocale prefLocale = m_config->value(
-            SETTING_PREFERRED_LOCALE,
-            QLocale{m_config->value(SETTING_PREFERRED_LANG).toString()}).toLocale();
-    if (prefLocale != QLocale::C) {
-        translateSwitch(prefLocale);
     }
 
     translateExtras(TRANSLATE_UPDATE);

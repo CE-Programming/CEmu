@@ -595,7 +595,6 @@ void MainWindow::debugCommand(int reason, uint32_t data) {
         case DBG_REG_READ:
         case DBG_REG_WRITE: {
             const QString rn = kRegIdToName[data];
-            const QString act = (reason == DBG_REG_READ) ? tr("Read") : tr("Wrote");
             if (!emitLuaEvent(reason == DBG_REG_READ ? "register-read" : "register-write",
                               [reason, data, &rn](sol::table &payload) {
                     payload["id"] = data;
@@ -606,7 +605,8 @@ void MainWindow::debugCommand(int reason, uint32_t data) {
                 emu.resume();
                 return;
             }
-            text = act + tr(" register ") + rn;
+            text = reason == DBG_REG_READ ? tr("Read register %1").arg(rn)
+                                          : tr("Wrote register %1").arg(rn);
             break;
         }
         case DBG_PORT_READ:

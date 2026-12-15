@@ -49,7 +49,7 @@ target during its attach handshake.
 The **Cycles** readout shows ARM execution cycles, including modeled wait
 states. Click **Zero** while halted to measure cycles from the current stop.
 
-**CPU & Disassembly** shows the instructions at the program counter when
+**CPU and Disassembly** shows the instructions at the program counter when
 the ARM target halts. Scroll past the top or bottom of the list to load
 earlier or later instructions. Use **Go to Address** to browse flash or SRAM and
 **Go to PC** to return. Right-click an instruction to toggle a virtual

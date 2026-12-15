@@ -635,7 +635,7 @@ void MainWindow::initLuaThings(sol::state &lua, bool isREPL) {
         }
         const QString text = values.join(QLatin1Char('\t'));
         if (isREPL) {
-            ui->REPLConsole->appendPlainText((error ? QStringLiteral("[Error] ") : QString()) + text);
+            ui->REPLConsole->appendPlainText(error ? tr("[Error] %1").arg(text) : text);
         } else {
             console(QStringLiteral("[Lua] ") + text + QLatin1Char('\n'),
                     error ? EmuThread::ConsoleErr : EmuThread::ConsoleNorm);
@@ -1702,7 +1702,7 @@ void MainWindow::initLuaThings(sol::state &lua, bool isREPL) {
 
     const sol::protected_function_result bootstrap = lua.safe_script(LuaEventBootstrap, sol::script_pass_on_error);
     if (!bootstrap.valid()) {
-        console(QStringLiteral("[Lua] Event bootstrap failed: ") + scriptError(bootstrap) + QLatin1Char('\n'), EmuThread::ConsoleErr);
+        console(tr("[Lua] Event bootstrap failed: %1\n").arg(scriptError(bootstrap)), EmuThread::ConsoleErr);
     }
     sol::table cemuTable = lua["cemu"];
     cemuTable.set_function("stopScript", [this, &lua] {
@@ -1793,7 +1793,7 @@ bool MainWindow::hasLuaAutoloadScripts() const {
 void MainWindow::installLuaExamples() {
     QDir destination(luaScriptsPath());
     if (!destination.mkpath(QStringLiteral("."))) {
-        console(QStringLiteral("[Lua] Could not create scripts folder: ") + destination.path() + QLatin1Char('\n'), EmuThread::ConsoleErr);
+        console(tr("[Lua] Could not create scripts folder: %1\n").arg(destination.path()), EmuThread::ConsoleErr);
         return;
     }
 
@@ -1802,12 +1802,12 @@ void MainWindow::installLuaExamples() {
         const QString target = destination.filePath(name);
         if (QFileInfo::exists(target)) continue;
         if (!QFile::copy(examples.filePath(name), target)) {
-            console(QStringLiteral("[Lua] Could not install example script: ") + name + QLatin1Char('\n'), EmuThread::ConsoleErr);
+            console(tr("[Lua] Could not install example script: %1\n").arg(name), EmuThread::ConsoleErr);
             continue;
         }
         if (!QFile::setPermissions(target, QFileDevice::ReadOwner | QFileDevice::WriteOwner |
                                             QFileDevice::ReadGroup | QFileDevice::ReadOther)) {
-            console(QStringLiteral("[Lua] Could not make example script writable: ") + name + QLatin1Char('\n'), EmuThread::ConsoleErr);
+            console(tr("[Lua] Could not make example script writable: %1\n").arg(name), EmuThread::ConsoleErr);
         }
     }
 }
@@ -1870,17 +1870,16 @@ void MainWindow::setLuaUnsafe(bool enabled) {
         if (restartREPL) ensureLuaStateInitialized(true);
         if (restartEditor || hasLuaAutoloadScripts()) runLuaStartupScripts({});
     }
-    const QString effect = restartedState
-        ? QStringLiteral("active Lua states were restarted")
-        : QStringLiteral("new Lua states will use this setting");
-    console(QStringLiteral("[Lua] Unsafe libraries %1; %2.\n")
-                .arg(enabled ? QStringLiteral("enabled") : QStringLiteral("disabled"), effect),
-            EmuThread::ConsoleNorm);
+    const QString status = enabled ? tr("[Lua] Unsafe libraries enabled.\n")
+                                   : tr("[Lua] Unsafe libraries disabled.\n");
+    const QString effect = restartedState ? tr("[Lua] Active Lua states were restarted.\n")
+                                          : tr("[Lua] New Lua states will use this setting.\n");
+    console(status + effect, EmuThread::ConsoleNorm);
 }
 
 bool MainWindow::executeLuaFile(sol::state &lua, const QString &path) {
     if (!QFileInfo::exists(path)) {
-        console(QStringLiteral("[Lua] Script does not exist: ") + path + QLatin1Char('\n'), EmuThread::ConsoleErr);
+        console(tr("[Lua] Script does not exist: %1\n").arg(path), EmuThread::ConsoleErr);
         return false;
     }
     const QString absolutePath = QFileInfo(path).absoluteFilePath();
@@ -1903,7 +1902,7 @@ void MainWindow::runLuaCleanup(sol::state &lua, const std::string &reason) {
         if (cleanup.valid()) {
             const sol::protected_function_result result = cleanup(reason);
             if (!result.valid()) {
-                console(QStringLiteral("[Lua] Cleanup failed: ") + scriptError(result) + QLatin1Char('\n'), EmuThread::ConsoleErr);
+                console(tr("[Lua] Cleanup failed: %1\n").arg(scriptError(result)), EmuThread::ConsoleErr);
             }
         }
     }
@@ -1952,7 +1951,7 @@ bool MainWindow::emitLuaEventForState(sol::state &lua, bool initialized, const s
     if (populate) populate(payload);
     const sol::protected_function_result result = dispatcher(name, payload);
     if (!result.valid()) {
-        console(QStringLiteral("[Lua] Event dispatch failed: ") + scriptError(result) + QLatin1Char('\n'), EmuThread::ConsoleErr);
+        console(tr("[Lua] Event dispatch failed: %1\n").arg(scriptError(result)), EmuThread::ConsoleErr);
         return true;
     }
     return result.get_type() != sol::type::boolean || result.get<bool>();
@@ -2040,7 +2039,7 @@ void MainWindow::processLuaTimers() {
         }
         const sol::protected_function_result result = callback(payload);
         if (!result.valid()) {
-            console(QStringLiteral("[Lua] Timer callback failed: ") + scriptError(result) + QLatin1Char('\n'), EmuThread::ConsoleErr);
+            console(tr("[Lua] Timer callback failed: %1\n").arg(scriptError(result)), EmuThread::ConsoleErr);
             cancelLuaTimer(id);
         } else if (result.get_type() == sol::type::boolean && !result.get<bool>()) {
             cancelLuaTimer(id);
@@ -2054,7 +2053,7 @@ void MainWindow::loadLuaScript() {
     QFileDialog dialog(this);
     dialog.setDirectory(luaScriptsPath());
     dialog.setFileMode(QFileDialog::ExistingFile);
-    dialog.setNameFilter(QStringLiteral("Lua script (*.lua)"));
+    dialog.setNameFilter(tr("Lua script (*.lua)"));
     if (dialog.exec()) loadLuaScript(dialog.selectedFiles().constFirst());
 }
 
@@ -2073,7 +2072,7 @@ void MainWindow::saveLuaScript() {
     dialog.setDirectory(m_currentLuaScript.isEmpty() ? luaScriptsPath() : QFileInfo(m_currentLuaScript).absolutePath());
     dialog.setAcceptMode(QFileDialog::AcceptSave);
     dialog.setFileMode(QFileDialog::AnyFile);
-    dialog.setNameFilter(QStringLiteral("Lua script (*.lua)"));
+    dialog.setNameFilter(tr("Lua script (*.lua)"));
     if (!dialog.exec()) return;
 
     QString path = dialog.selectedFiles().constFirst();

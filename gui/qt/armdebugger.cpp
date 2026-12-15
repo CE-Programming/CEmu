@@ -432,7 +432,7 @@ void ArmDebugger::buildUi() {
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
     cpuLayout->addWidget(splitter);
-    m_tabs->addTab(m_cpuTab, tr("CPU & Disassembly"));
+    m_tabs->addTab(m_cpuTab, tr("CPU and Disassembly"));
 
     m_memoryTab = new QWidget(m_tabs);
     auto *memoryLayout = new QVBoxLayout(m_memoryTab);

@@ -5,6 +5,8 @@
 #include <QtCore/QProcess>
 #include <QtCore/QCommandLineOption>
 #include <QtCore/QCommandLineParser>
+#include <QtCore/QLocale>
+#include <QtCore/QTranslator>
 #include <QtWidgets/QApplication>
 #include <QtGui/QFontDatabase>
 #include <QtWidgets/QStyleFactory>
@@ -40,9 +42,14 @@ int main(int argc, char *argv[]) {
     // Add special jacobly font
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/resources/custom_fonts/TICELarge.ttf"));
 
+    QTranslator commandLineTranslator;
+    if (commandLineTranslator.load(QLocale::system(), QStringLiteral(":/i18n/i18n/"))) {
+        app.installTranslator(&commandLineTranslator);
+    }
+
     // Setup QCommandParser with command line parameters
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("CEmu emulator"));
+    parser.setApplicationDescription(QCoreApplication::translate("main", "CEmu emulator"));
     parser.addHelpOption();
     parser.addVersionOption();
 
@@ -180,6 +187,7 @@ int main(int argc, char *argv[]) {
     // IPC hooks (can only use on an already running process)
 
     parser.process(app);
+    app.removeTranslator(&commandLineTranslator);
 
     // Take command line args and move to CEmuOpts struct
     CEmuOpts opts;

@@ -13,6 +13,8 @@
 typedef struct arm arm_t;
 
 class ArmGdbServer : public QObject {
+    Q_OBJECT
+
 public:
     using Logger = std::function<void(const QString &, bool)>;
 

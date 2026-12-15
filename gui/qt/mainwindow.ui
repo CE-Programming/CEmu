@@ -10721,7 +10721,7 @@ QPushButton:pressed {
                </font>
               </property>
               <property name="plainText">
-               <string>---------------------------------------------------------------
+               <string notr="true">---------------------------------------------------------------
 -- Some useful local vars, also providing REPL compatibility --
 local R, F = cpu.registers, cpu.registers.flags
 ---------------------------------------------------------------
