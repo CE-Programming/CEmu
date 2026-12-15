@@ -1,9 +1,9 @@
-# CEmu [![Build Windows](https://github.com/CE-Programming/CEmu/actions/workflows/build.windows.workflow.yml/badge.svg)](https://github.com/CE-Programming/CEmu/actions/workflows/build.windows.workflow.yml) [![Build macOS](https://github.com/CE-Programming/CEmu/actions/workflows/build.mac.workflow.yml/badge.svg)](https://github.com/CE-Programming/CEmu/actions/workflows/build.mac.workflow.yml) [![Build Linux](https://github.com/CE-Programming/CEmu/actions/workflows/build.linux.workflow.yml/badge.svg)](https://github.com/CE-Programming/CEmu/actions/workflows/build.linux.workflow.yml) [![Build Status](https://scan.coverity.com/projects/7576/badge.svg)](https://scan.coverity.com/projects/ce-programming-cemu) [![Discord Chat Link](https://img.shields.io/discord/432891584451706892?logo=discord)](https://discord.gg/CyUmEx9zmQ)
+# CEmu [![Build Windows](https://github.com/CE-Programming/CEmu/actions/workflows/build.windows.workflow.yml/badge.svg)](https://github.com/CE-Programming/CEmu/actions/workflows/build.windows.workflow.yml) [![Build macOS](https://github.com/CE-Programming/CEmu/actions/workflows/build.mac.workflow.yml/badge.svg)](https://github.com/CE-Programming/CEmu/actions/workflows/build.mac.workflow.yml) [![Build Linux](https://github.com/CE-Programming/CEmu/actions/workflows/build.linux.workflow.yml/badge.svg)](https://github.com/CE-Programming/CEmu/actions/workflows/build.linux.workflow.yml) [![Discord Chat Link](https://img.shields.io/discord/432891584451706892?logo=discord)](https://discord.gg/CyUmEx9zmQ)
 
 CEmu is a third-party TI-84 Plus CE / TI-83 Premium CE calculator emulator, focused on developer features.  
 CEmu works natively on Windows, macOS, and Linux. For performance and portability, the core is programmed in C and its customizable GUI in C++ with Qt.
 
-<a href="https://i.imgur.com/6lMva88.png"><img src="https://i.imgur.com/6lMva88.png" /></a>
+<a href="docs/cemu-v3.png"><img src="docs/cemu-v3.png" alt="Selected CEmu v3.0 features" /></a>
 
 _Note: CEmu is not a TI product nor is it TI-endorsed/affiliated. If you need an official TI CE emulator, TI-SmartView™ CE is for you._
 
@@ -15,64 +15,69 @@ _Note that Release builds have an update checking feature, which is disabled in 
 
 ## Features
 ### _Standard features_
-* Built-in ROM dump wizard. CEmu does _not_ rely on downloading an OS from TI's website nor does it have a custom boot/loader: a ROM from your own calculator is required. CEmu makes it very easy to get it.
+* Built-in ROM dump wizard. CEmu does _not_ rely on downloading an OS from TI's website. A ROM from your own calculator is required. CEmu makes it very easy to get it.
+* Python Edition support with SAMD21 ARM coprocessor emulation and a [built-in bootloader](core/arm/bootloader/README.md)
+* Support for TI-82 Advanced Edition Python ROMs
 * Accurate and fast emulation (you can also customize the speed and even toggle throttling)
 * Resizable calculator screen
 * "Always-on-top" window option
 * Screen capture, copy, and drag'n'drop (PNG)
 * Screen recording (animated PNG)
 * USB emulation for transfers (including for Apps and OSes)
-* USB emulation for flash drive images and external devices (via libusb)
-* Customizable keybindings with multiple presets
+* Virtual USB flash drives backed by disk images
+* USB host emulation for physical devices (via libusb) like TI/Vernier accessories, or even real calcs
+* Sync the calculator clock with your computer
+* Send a list from the clipboard to L₁
+* Customizable keybindings with multiple presets and an option to show them on the keypad
+* Optional keypad ghosting emulation
 * Keypress recording and history
 * Full screen modes (F11 key)
 * Emulation states for efficient saving / restoring
 * CE skins (colors like the real devices)
+* Light, dark, and system themes
 * Available in English, French, Spanish, Dutch, and Chinese
 
 ### _Developer features_
 * Main options available via CLI arguments
-* IPC features when launching several CEmu processes
-* Choice of ASIC / HW revision emulation (A, pre-I, M+...)
+* IPC features when launching several CEmu processes, including connecting or disconnecting physical USB devices with `--usb`
+* Choice of ASIC / HW revision emulation (pre-A, Rev I, Rev M)
 * Import/Export RAM, ROM, images...
 * Custom display refresh rate, FPS indicator
 * Custom emulation speed/throttling
 * Rich text console for easier logging/debugging
-* Code stepping, jumping...
-* R/W/X breakpoints, watchpoints
-* eZ80 disassembler (with equates support)
+* Code stepping, jumping, and running until the current routine returns (Until RET)
+* R/W/X breakpoints, memory and register watchpoints, and address hit counters
+* eZ80 disassembler with equate autocompletion, backward scrolling, and address history
 * Port monitor/editor
 * General Timer monitor/editor
-* Memory viewer/editor
+* Memory viewer/editor with live refresh during emulation
 * CPU state/registers viewer/editor
-* LCD state/parameters viewer/editor
+* LCD controller (PL111) and driver (ST7789) register viewer/editor with timing information and an interactive gamma editor
 * Advanced LCD parameters emulation (gamma, response time, ...)
 * Tracking of flash cache misses and average access time
-* Memory visualizer (as fully customizable virtual LCDs)
+* Memory visualizer (fully customizable virtual LCDs with rotation, flip, and transpose options)
 * Stack viewer
 * OP1-7 viewer
 * FP and OP stacks viewer/editor
 * Variable Allocation Table (VAT) viewer
 * Variable list with preview and program launcher
 * TI-Basic program viewer with syntax-highlight and reformatting
-* TI-Basic program debugger with line-by-line stepping
+* TI-Basic program debugger with line-by-line stepping, source breakpoints, and label navigation
+* TI-Basic variable watches with aliases, value editing, and the option to break when a value changes
 * Recent files list with ability to quickly resend
 * Cycle counter for benchmarking/profiling
+* Built-in ARM coprocessor debugger with Thumb disassembly, breakpoints, a cycle counter, and views of memory and peripheral registers
 * [Remote GDB debugging](docs/arm-gdb.md) for the Python ARM coprocessor
 * Emulation of DMA and SPI (for optimal accuracy)
 * Misc. emulation (backlight, battery...)
-* "Autotester" (automated unit testing, light scripting)
-* [Lua scripting](docs/lua-scripting.md) with a script manager, autoload and CLI support, events, conditional breakpoints, zdis bindings, and deterministic-input/TAS helpers
+* "[Autotester](tests/autotester/json_file_documentation.txt)" (automated unit testing, key sequences, and variable export)
+* [Headless runner](tests/autotester/headless_protocol.md) for controlling CEmu over stdin/stdout and profiling serial flash accesses
+* [Lua scripting](docs/lua-scripting.md) with an editor, REPL, script manager, autoload and CLI support, events, conditional breakpoints, zdis bindings, and deterministic-input/TAS helpers ([examples](scripts/examples))
 
 ## How to build
 
-The Qt frontend builds with CMake and uses [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake)
-to download and build its dependencies, including Qt 6 and an APNG-enabled libpng. See the
-[CMake build instructions](docs/build-cmake.md) for prerequisites, presets, and
-using an existing Qt installation.
-
-You can find information for building CEmu yourself from the source on [this wiki page](https://github.com/CE-Programming/CEmu/wiki/Building-CEmu).  
-If you encounter any problems, feel free to open an [issue](https://github.com/CE-Programming/CEmu/issues)!
+Build CEmu with CMake and Ninja. Dependencies are taken care of automatically (vcpkg isn't needed anymore).  
+See [Building CEmu](https://github.com/CE-Programming/CEmu/wiki/Building-CEmu) for platform-specific prerequisites and commands.
 
 ## Getting Help
 
