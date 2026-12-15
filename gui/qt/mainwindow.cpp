@@ -2534,7 +2534,8 @@ void MainWindow::showAbout() {
                               QStringLiteral("- Zachary Wassall (<a href='https://github.com/runer112'>Runer112</a>)<br>"
                                              "- Albert Huang (<a href='https://github.com/alberthdev'>alberthdev</a>)<br>"
                                              "- Lionel Debroux (<a href='https://github.com/debrouxl'>debrouxl</a>)<br>"
-                                             "- Fabian Vogt (<a href='https://github.com/Vogtinator'>Vogtinator</a>)<br>"),
+                                             "- Fabian Vogt (<a href='https://github.com/Vogtinator'>Vogtinator</a>)<br>"
+                                             "- Arsam Marashi (<a href='https://github.com/Sightem'>Sightem</a>)<br>"),
                               QStringLiteral("Matt Waltz (ES), Adrien Bertrand (FR), Stephan Paternotte &amp; Peter Tillema (NL), Jerry23011 (ZH)<br>"),
                               QStringLiteral("<a href='https://github.com/KnightOS/z80e'>z80e</a>, "
                                              "<a href='https://github.com/nspire-emus/firebird'>Firebird Emu</a>, "
