@@ -23,6 +23,7 @@ class QTabWidget;
 class QTableWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
+enum class DisassemblyDirection;
 
 class ArmDebugger : public QDialog {
     Q_OBJECT
@@ -77,6 +78,7 @@ private:
     bool promptAddress(quint32 initial, quint32 &address);
     void gotoDisassemblyAddress(std::optional<quint32> address);
     void refreshDisassembly();
+    void loadMoreInstructions(DisassemblyDirection direction);
     void updateDisassemblyControls();
     void addBreakpoint();
     void removeBreakpoint();

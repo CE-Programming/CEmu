@@ -534,6 +534,8 @@ void ArmDebugger::buildUi() {
     });
     connect(m_disassembly, &ArmDisassemblyWidget::gotoAddressRequested, this,
             [this](quint32 address) { gotoDisassemblyAddress(address); });
+    connect(m_disassembly, &ArmDisassemblyWidget::moreInstructionsRequested,
+            this, &ArmDebugger::loadMoreInstructions);
     connect(m_disassembly, &ArmDisassemblyWidget::showMemoryRequested, this, &ArmDebugger::gotoMemoryAddress);
     connect(m_disassembly, &ArmDisassemblyWidget::breakpointToggled, this, [this](quint32 address) {
         changeBreakpoint(address, !m_breakpointAddresses.contains(address));
@@ -932,14 +934,64 @@ void ArmDebugger::refreshDisassembly() {
     });
 }
 
+void ArmDebugger::loadMoreInstructions(DisassemblyDirection direction) {
+    const auto first = m_disassembly->firstAddress();
+    if (!first || m_disassemblyReadPending || !m_client.isReady() || m_client.isRunning() ||
+        m_memoryApplying || !m_programCounter) return;
+    const auto *region = memoryRegion(*first);
+    if (!region) return;
+
+    quint32 size;
+    quint32 address;
+    if (direction == DisassemblyDirection::Previous) {
+        size = std::min(DisassemblyWindowSize, *first - region->begin);
+        address = *first - size;
+    } else {
+        const auto next = m_disassembly->nextAddress();
+        if (!next || *next >= region->end) return;
+        size = std::min(DisassemblyWindowSize, region->end - *next);
+        address = *next;
+    }
+    if (!size) return;
+
+    m_disassemblyReadPending = true;
+    updateDisassemblyControls();
+    m_client.readMemory(address, size, [this, address, first, direction, generation = m_disassemblyGeneration]
+                        (bool success, const QByteArray &data) {
+        m_disassemblyReadPending = false;
+        if (!m_client.isReady() || m_client.isRunning() || !m_programCounter) return;
+        if (generation != m_disassemblyGeneration || m_disassembly->firstAddress() != first) {
+            refreshDisassembly();
+            return;
+        }
+        if (success) {
+            if (direction == DisassemblyDirection::Previous) {
+                m_disassembly->prependInstructions(address, data);
+            } else {
+                m_disassembly->appendInstructions(address, data);
+            }
+            m_disassemblyStatus->setText(tr("Thumb · %1").arg(formatValue(*m_disassembly->firstAddress(), 4)));
+        } else {
+            m_disassemblyStatus->setText(tr("Could not read instructions at %1.").arg(formatValue(address, 4)));
+        }
+        updateDisassemblyControls();
+    });
+}
+
 void ArmDebugger::updateDisassemblyControls() {
     const bool halted = m_client.isReady() && !m_client.isRunning() && !m_memoryApplying && m_programCounter.has_value();
+    const auto first = m_disassembly->firstAddress();
     const auto next = m_disassembly->nextAddress();
-    m_disassembly->setEnabled(halted && !m_disassemblyReadPending);
+    const auto *region = first ? memoryRegion(*first) : nullptr;
+    const bool ready = halted && !m_disassemblyReadPending;
+    const bool previousAvailable = ready && region && *first > region->begin;
+    const bool nextAvailable = ready && region && next && *next < region->end;
+    m_disassembly->setEnabled(ready);
+    m_disassembly->setScrollAvailability(previousAvailable, nextAvailable);
     m_disassemblyGoto->setEnabled(halted);
     m_disassemblyPc->setEnabled(halted);
     m_disassemblyBack->setEnabled(halted && !m_disassemblyHistory.isEmpty());
-    m_disassemblyNext->setEnabled(halted && !m_disassemblyReadPending && next && memoryRegion(*next));
+    m_disassemblyNext->setEnabled(nextAvailable);
 }
 
 void ArmDebugger::addBreakpoint() {
