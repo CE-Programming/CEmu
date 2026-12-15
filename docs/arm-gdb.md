@@ -42,8 +42,9 @@ view of the modeled SAMD21 peripheral registers. It communicates through RSP
 and exercises the same debugger interface as an external GDB client.
 
 Opening the built-in debugger leaves the coprocessor running. Click **Halt**
-to stop it and populate the debug views. An external GDB client still stops
-the target during its attach handshake.
+to stop it and populate the debug views. The same button becomes **Continue**
+while the coprocessor is halted. An external GDB client still stops the
+target during its attach handshake.
 
 The **Cycles** readout shows ARM execution cycles, including modeled wait
 states. Click **Zero** while halted to measure cycles from the current stop.

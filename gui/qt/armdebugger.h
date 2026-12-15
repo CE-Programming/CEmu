@@ -92,8 +92,7 @@ private:
     QTimer m_refreshTimer;
     QLabel *m_status = nullptr;
     QPushButton *m_connect = nullptr;
-    QPushButton *m_halt = nullptr;
-    QPushButton *m_continue = nullptr;
+    QPushButton *m_runControl = nullptr;
     QPushButton *m_step = nullptr;
     QPushButton *m_reset = nullptr;
     QPushButton *m_refresh = nullptr;

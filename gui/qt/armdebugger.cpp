@@ -4,6 +4,7 @@
 
 #include <QtGui/QCloseEvent>
 #include <QtGui/QFontDatabase>
+#include <QtGui/QIcon>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QDialogButtonBox>
 #include <QtWidgets/QGridLayout>
@@ -322,18 +323,17 @@ void ArmDebugger::buildUi() {
     auto *layout = new QVBoxLayout(this);
     auto *controls = new QHBoxLayout;
     m_connect = new QPushButton(tr("Reconnect"), this);
-    m_halt = new QPushButton(tr("Halt"), this);
-    m_continue = new QPushButton(tr("Continue"), this);
-    m_step = new QPushButton(tr("Step"), this);
-    m_reset = new QPushButton(tr("Reset"), this);
-    m_refresh = new QPushButton(tr("Refresh registers"), this);
+    m_runControl = new QPushButton(QIcon(QStringLiteral(":/icons/resources/icons/run.png")), tr("Continue"), this);
+    m_runControl->setMinimumWidth(m_runControl->sizeHint().width());
+    m_step = new QPushButton(QIcon(QStringLiteral(":/icons/resources/icons/stepin.png")), tr("Step"), this);
+    m_reset = new QPushButton(QIcon(QStringLiteral(":/icons/resources/icons/reset.png")), tr("Reset"), this);
+    m_refresh = new QPushButton(QIcon(QStringLiteral(":/icons/resources/icons/refresh.png")), tr("Refresh registers"), this);
     m_autoRefresh = new QCheckBox(tr("Poll registers every 1 s"), this);
     const QString refreshTip = tr("Read CPU registers and the automatic registers on the Peripherals tab when it is open. The ARM target must be halted.");
     m_refresh->setToolTip(refreshTip);
     m_autoRefresh->setToolTip(refreshTip);
     controls->addWidget(m_connect);
-    controls->addWidget(m_halt);
-    controls->addWidget(m_continue);
+    controls->addWidget(m_runControl);
     controls->addWidget(m_step);
     controls->addWidget(m_reset);
     controls->addWidget(m_refresh);
@@ -509,8 +509,10 @@ void ArmDebugger::buildUi() {
     layout->addLayout(footer);
 
     connect(m_connect, &QPushButton::clicked, this, &ArmDebugger::reconnectRequested);
-    connect(m_halt, &QPushButton::clicked, &m_client, &ArmGdbClient::interruptTarget);
-    connect(m_continue, &QPushButton::clicked, &m_client, &ArmGdbClient::continueTarget);
+    connect(m_runControl, &QPushButton::clicked, this, [this] {
+        if (m_client.isRunning()) m_client.interruptTarget();
+        else m_client.continueTarget();
+    });
     connect(m_step, &QPushButton::clicked, &m_client, &ArmGdbClient::stepTarget);
     connect(m_reset, &QPushButton::clicked, &m_client, &ArmGdbClient::resetTarget);
     connect(m_refresh, &QPushButton::clicked, this, &ArmDebugger::refreshRegisters);
@@ -633,9 +635,12 @@ void ArmDebugger::clearRegisterValues() {
 void ArmDebugger::setTargetRunning(bool running) {
     const bool connected = m_client.isReady();
     const bool halted = connected && !running && !m_memoryApplying;
+    const bool showHalt = !connected || running;
     m_connect->setEnabled(!connected);
-    m_halt->setEnabled(connected && running);
-    m_continue->setEnabled(halted);
+    m_runControl->setText(showHalt ? tr("Halt") : tr("Continue"));
+    m_runControl->setIcon(QIcon(showHalt ? QStringLiteral(":/icons/resources/icons/stop.png")
+                                        : QStringLiteral(":/icons/resources/icons/run.png")));
+    m_runControl->setEnabled(connected && (running || halted));
     m_step->setEnabled(halted);
     m_reset->setEnabled(halted);
     m_refresh->setEnabled(halted);
