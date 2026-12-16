@@ -208,7 +208,10 @@ void LuaEditor::updateEditorMetrics()
 void LuaEditor::updateLineNumberAreaWidth(int)
 {
     const int width = lineNumberAreaWidth();
-    setViewportMargins(width, 0, 0, 0);
+    // Resetting unchanged margins can re-enter resizeEvent while Qt lays out the scroll bars.
+    if (viewportMargins().left() != width) {
+        setViewportMargins(width, 0, 0, 0);
+    }
     const QRect cr = contentsRect();
     lineNumberArea->setGeometry(QRect(cr.left(), cr.top(), width, cr.height()));
 }
