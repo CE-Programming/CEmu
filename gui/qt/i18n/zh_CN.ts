@@ -1350,9 +1350,9 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     </message>
     <message>
         <location filename="../debugger.cpp" line="2439"/>
-        <source>Equate files (*.inc *.lab *.map)</source>
+        <source>Equate files (*.inc *.lab *.map *.obj)</source>
         <translatorcomment>&quot;ASM header file&quot;</translatorcomment>
-        <translation>汇编头文件 (*.inc *.lab *.map)</translation>
+        <translation>汇编头文件 (*.inc *.lab *.map *.obj)</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="2440"/>
@@ -2284,8 +2284,8 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3803"/>
-        <source>Autoloads any .inc, .map, or .lab found when transferring files </source>
-        <translation>传输文件时自动加载任何找到的.inc, .map或者.lab文件 </translation>
+        <source>Load matching .obj, .map, .inc and .lab files when sending a program</source>
+        <translation>发送程序时加载同名的 .obj、.map、.inc 和 .lab 文件</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3806"/>
@@ -3385,6 +3385,17 @@ File: </source>
         <translation>ARM 协处理器调试器…</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="1281"/>
+        <location filename="../mainwindow.cpp" line="1516"/>
+        <source>eZ80 GDB Server...</source>
+        <translation>eZ80 GDB 服务器…</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1282"/>
+        <source>Configure the local eZ80 GDB port and view the connection command.</source>
+        <translation>设置本地 eZ80 GDB 端口并查看连接命令。</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="1283"/>
         <location filename="../mainwindow.cpp" line="1517"/>
         <source>ARM GDB Server...</source>
@@ -3401,6 +3412,11 @@ File: </source>
 Portable mode has been activated.</source>
         <translation>CEmu无法写入到标准设置位置
 便携式模式已启用。</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1657"/>
+        <source>eZ80 GDB Server</source>
+        <translation>eZ80 GDB 服务器</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1627"/>
@@ -3438,9 +3454,19 @@ Portable mode has been activated.</source>
         <translation>服务器未运行。</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="1693"/>
+        <source>The eZ80 and ARM GDB servers require different ports.</source>
+        <translation>eZ80 和 ARM 的 GDB 服务器必须使用不同的端口。</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="1664"/>
         <source>Detach GDB or close the ARM debugger before changing the port.</source>
         <translation>更改端口前，请断开 GDB 或关闭 ARM 调试器。</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1711"/>
+        <source>Detach GDB before changing the port.</source>
+        <translation>更改端口前，请断开 GDB 连接。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1668"/>
@@ -4390,6 +4416,11 @@ File: </source>
         <location filename="../main.cpp" line="99"/>
         <source>Script</source>
         <translation>脚本</translation>
+    </message>
+    <message>
+        <location filename="../main.cpp" line="104"/>
+        <source>Listen for an eZ80 GDB client on localhost:&lt;Port&gt;.</source>
+        <translation>在 localhost:&lt;端口&gt; 上监听 eZ80 GDB 客户端的连接。</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="104"/>

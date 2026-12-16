@@ -1825,8 +1825,8 @@ Paneelklok: %9 MHz · lijnfrequentie: %10 kHz · frametempo: %11 Hz</translation
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3803"/>
-        <source>Autoloads any .inc, .map, or .lab found when transferring files </source>
-        <translation>Automatisch alle .inc, .map of .lab bestanden laden wanneer bestanden worden overgedragen </translation>
+        <source>Load matching .obj, .map, .inc and .lab files when sending a program</source>
+        <translation>Bij het verzenden van een programma de bijbehorende .obj-, .map-, .inc- en .lab-bestanden laden</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3806"/>
@@ -2986,8 +2986,8 @@ Paneelklok: %9 MHz · lijnfrequentie: %10 kHz · frametempo: %11 Hz</translation
     </message>
     <message>
         <location filename="../debugger.cpp" line="2439"/>
-        <source>Equate files (*.inc *.lab *.map)</source>
-        <translation>Equate-bestanden (*.inc *.lab *.map)</translation>
+        <source>Equate files (*.inc *.lab *.map *.obj)</source>
+        <translation>Equate-bestanden (*.inc *.lab *.map *.obj)</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="2440"/>
@@ -3165,6 +3165,17 @@ CEmu maakt gebruik van een aanpasbare dock-style interface. Verplaats de tabs en
         <translation>ARM-coprocessordebugger...</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="1281"/>
+        <location filename="../mainwindow.cpp" line="1516"/>
+        <source>eZ80 GDB Server...</source>
+        <translation>eZ80-GDB-server...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1282"/>
+        <source>Configure the local eZ80 GDB port and view the connection command.</source>
+        <translation>Stel de lokale eZ80-GDB-poort in en bekijk de verbindingsopdracht.</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="1283"/>
         <location filename="../mainwindow.cpp" line="1517"/>
         <source>ARM GDB Server...</source>
@@ -3174,6 +3185,11 @@ CEmu maakt gebruik van een aanpasbare dock-style interface. Verplaats de tabs en
         <location filename="../mainwindow.cpp" line="1284"/>
         <source>Configure the local ARM GDB port and view the connection command.</source>
         <translation>Stel de lokale ARM-GDB-poort in en bekijk de verbindingsopdracht.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1657"/>
+        <source>eZ80 GDB Server</source>
+        <translation>eZ80-GDB-server</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1627"/>
@@ -3211,9 +3227,19 @@ CEmu maakt gebruik van een aanpasbare dock-style interface. Verplaats de tabs en
         <translation>De server is inactief.</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="1693"/>
+        <source>The eZ80 and ARM GDB servers require different ports.</source>
+        <translation>De GDB-servers voor de eZ80 en ARM moeten verschillende poorten gebruiken.</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="1664"/>
         <source>Detach GDB or close the ARM debugger before changing the port.</source>
         <translation>Verbreek de GDB-verbinding of sluit de ARM-debugger voordat je de poort wijzigt.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1711"/>
+        <source>Detach GDB before changing the port.</source>
+        <translation>Verbreek de GDB-verbinding voordat je de poort wijzigt.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1668"/>
@@ -4362,6 +4388,11 @@ Bestand: </translation>
         <location filename="../main.cpp" line="99"/>
         <source>Script</source>
         <translation>Script</translation>
+    </message>
+    <message>
+        <location filename="../main.cpp" line="104"/>
+        <source>Listen for an eZ80 GDB client on localhost:&lt;Port&gt;.</source>
+        <translation>Luistert naar GDB-verbindingen voor de eZ80-processor op localhost:&lt;Poort&gt;.</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="104"/>

@@ -1328,8 +1328,8 @@ Horloge de la dalle : %9 MHz · fréquence ligne : %10 kHz · fréquence trame :
     </message>
     <message>
         <location filename="../debugger.cpp" line="2439"/>
-        <source>Equate files (*.inc *.lab *.map)</source>
-        <translation>Fichier d&apos;equates (*.inc *.lab *.map)</translation>
+        <source>Equate files (*.inc *.lab *.map *.obj)</source>
+        <translation>Fichier d&apos;equates (*.inc *.lab *.map *.obj)</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="2440"/>
@@ -1578,8 +1578,8 @@ Horloge de la dalle : %9 MHz · fréquence ligne : %10 kHz · fréquence trame :
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3803"/>
-        <source>Autoloads any .inc, .map, or .lab found when transferring files </source>
-        <translation>Auto-charger les .inc, .map, .lab trouvés lors de transferts </translation>
+        <source>Load matching .obj, .map, .inc and .lab files when sending a program</source>
+        <translation>Charger les fichiers .obj, .map, .inc et .lab correspondants lors de l’envoi d’un programme</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3806"/>
@@ -3223,6 +3223,17 @@ Fichier : </translation>
         <translation>Débogueur du coprocesseur ARM...</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="1281"/>
+        <location filename="../mainwindow.cpp" line="1516"/>
+        <source>eZ80 GDB Server...</source>
+        <translation>Serveur GDB eZ80...</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1282"/>
+        <source>Configure the local eZ80 GDB port and view the connection command.</source>
+        <translation>Configurer le port local du serveur GDB eZ80 et afficher la commande de connexion.</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="1283"/>
         <location filename="../mainwindow.cpp" line="1517"/>
         <source>ARM GDB Server...</source>
@@ -3239,6 +3250,11 @@ Fichier : </translation>
 Portable mode has been activated.</source>
         <translation>CEmu n&apos;a pas pu écrire à l&apos;endroit standard des paramètres.
 Le mode portable a été activé.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1657"/>
+        <source>eZ80 GDB Server</source>
+        <translation>Serveur GDB eZ80</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1627"/>
@@ -3276,9 +3292,19 @@ Le mode portable a été activé.</translation>
         <translation>Le serveur est inactif.</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="1693"/>
+        <source>The eZ80 and ARM GDB servers require different ports.</source>
+        <translation>Les serveurs GDB eZ80 et ARM doivent utiliser des ports différents.</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="1664"/>
         <source>Detach GDB or close the ARM debugger before changing the port.</source>
         <translation>Déconnectez GDB ou fermez le débogueur ARM avant de changer le port.</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="1711"/>
+        <source>Detach GDB before changing the port.</source>
+        <translation>Déconnectez GDB avant de changer le port.</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1668"/>
@@ -4360,6 +4386,11 @@ File: </source>
         <location filename="../main.cpp" line="99"/>
         <source>Script</source>
         <translation>Script</translation>
+    </message>
+    <message>
+        <location filename="../main.cpp" line="104"/>
+        <source>Listen for an eZ80 GDB client on localhost:&lt;Port&gt;.</source>
+        <translation>Écoute les connexions GDB pour le processeur eZ80 sur localhost:&lt;Port&gt;.</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="104"/>
