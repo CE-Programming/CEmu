@@ -1,8 +1,13 @@
 cmake_minimum_required(VERSION 3.24)
 
 if(APPLE)
-    if(NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
+    # Select the deployment target before project() initializes the toolchain.
+    if(CEMU_QT_PROVIDER STREQUAL "system" OR
+       (NOT DEFINED CEMU_QT_PROVIDER AND CEMU_DEPENDENCY_PROVIDER STREQUAL "system"))
         set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "macOS deployment target")
+    elseif(NOT CMAKE_OSX_DEPLOYMENT_TARGET OR CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "14.4")
+        # Qt 6.12 uses os_sync_wait_on_address, introduced in macOS 14.4.
+        set(CMAKE_OSX_DEPLOYMENT_TARGET "14.4" CACHE STRING "macOS deployment target" FORCE)
     endif()
     set(MAYBE_MACOSX_BUNDLE MACOSX_BUNDLE)
 endif()

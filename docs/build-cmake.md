@@ -12,7 +12,7 @@ cmake -S gui/qt -B gui/qt/CEmu.build/local -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build gui/qt/CEmu.build/local --parallel
 ```
 
-CPM builds Qt 6.12.0, zlib 1.3.2, libpng 1.6.59 with the matching APNG patch,
+CPM builds Qt 6.12.1, zlib 1.4, libpng 1.6.59 with the matching APNG patch,
 libusb 1.0.30, libarchive 3.8.11, Lua 5.4.9, and sol2 3.5.0. The auxiliary
 CPM libraries are static; `BUILD_SHARED_LIBS=ON` selects a shared Qt build.
 System dependencies keep the linkage supplied by their installed packages. Lua
@@ -37,8 +37,8 @@ Qt. An APNG-enabled system libpng enables both capture modes.
   architecture. CPM locates `patch.exe` in the Git installation.
   Use `Win-x64` or `Win-arm64`.
 - **macOS:** Xcode command-line tools with macOS SDK 15 or newer, CMake,
-  Ninja, and pkg-config. The source-built Qt defaults to a macOS 13.0
-  deployment target. Use `Mac-x64` or
+  Ninja, and pkg-config. The bundled Qt requires macOS 14.4 or newer.
+  System Qt builds retain the macOS 13.0 default deployment target. Use `Mac-x64` or
   `Mac-arm64`; these explicitly set `CMAKE_OSX_ARCHITECTURES`. Building on a
   matching host architecture is recommended.
 - **Linux:** a C/C++ toolchain, CMake, Ninja, Git, `patch`, Perl, pkg-config, and the

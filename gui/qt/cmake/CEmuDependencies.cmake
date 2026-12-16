@@ -57,9 +57,9 @@ function(cemu_add_qt)
 
     CPMAddPackage(
         NAME qtbase
-        VERSION 6.12.0
-        URL "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtbase-everywhere-src-6.12.0.tar.xz;https://download.qt.io/archive/qt/6.12/6.12.0/submodules/qtbase-everywhere-src-6.12.0.tar.xz"
-        URL_HASH SHA256=a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307
+        VERSION 6.12.1
+        URL "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz;https://download.qt.io/archive/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz"
+        URL_HASH SHA256=cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53
         DOWNLOAD_ONLY YES
     )
 
@@ -99,7 +99,7 @@ function(cemu_add_qt)
             list(APPEND toolchain_args "-D${variable}=${value}")
         endif()
     endforeach()
-    string(SHA256 qt_key "6.12.0;${qtbase_SOURCE_DIR};${toolchain_args};${qt_args};${BUILD_SHARED_LIBS};${CEMU_QT_BUILD_TYPE};${CMAKE_GENERATOR};${CMAKE_GENERATOR_PLATFORM};${CMAKE_GENERATOR_TOOLSET}")
+    string(SHA256 qt_key "6.12.1;${qtbase_SOURCE_DIR};${toolchain_args};${qt_args};${BUILD_SHARED_LIBS};${CEMU_QT_BUILD_TYPE};${CMAKE_GENERATOR};${CMAKE_GENERATOR_PLATFORM};${CMAKE_GENERATOR_TOOLSET}")
     string(SUBSTRING "${qt_key}" 0 16 qt_key)
     set(qt_prefix "${CMAKE_BINARY_DIR}/_deps/qt-${qt_key}")
     set(qt_build "${CMAKE_BINARY_DIR}/_deps/qt-build-${qt_key}")
@@ -112,7 +112,7 @@ function(cemu_add_qt)
         if(CMAKE_GENERATOR_TOOLSET)
             list(APPEND generator_args -T "${CMAKE_GENERATOR_TOOLSET}")
         endif()
-        message(STATUS "Bootstrapping Qt 6.12.0 into ${qt_prefix}")
+        message(STATUS "Bootstrapping Qt 6.12.1 into ${qt_prefix}")
         execute_process(
             COMMAND "${CMAKE_COMMAND}" -S "${qtbase_SOURCE_DIR}" -B "${qt_build}"
                 ${generator_args} ${toolchain_args} ${qt_args}
@@ -157,9 +157,9 @@ function(cemu_add_zlib)
         return()
     endif()
     CPMAddPackage(
-        NAME zlib VERSION 1.3.2
-        URL https://codeload.github.com/madler/zlib/tar.gz/refs/tags/v1.3.2
-        URL_HASH SHA512=16fea4df307a68cf0035858abe2fd550250618a97590e202037acd18a666f57afc10f8836cbbd472d54a0e76539d0e558cb26f059d53de52ff90634bbf4f47d4
+        NAME zlib VERSION 1.4
+        URL https://codeload.github.com/madler/zlib/tar.gz/refs/tags/v1.4
+        URL_HASH SHA512=67f3ce120210a69aa05cece6f76d5f45b50d947c095169f0d699732d0182d7d04aec1af56a3fc6bbcc2af91a57e099cd73980b17f7d96ad90aeabbeaafbf1cbc
         EXCLUDE_FROM_ALL YES SYSTEM YES
         OPTIONS "ZLIB_BUILD_SHARED OFF" "ZLIB_BUILD_STATIC ON"
                 "ZLIB_BUILD_TESTING OFF" "ZLIB_INSTALL OFF"
@@ -172,7 +172,7 @@ function(cemu_add_zlib)
         "set(ZLIB_INCLUDE_DIR [==[${zlib_SOURCE_DIR};${zlib_BINARY_DIR}]==])\n"
         "set(ZLIB_INCLUDE_DIRS \"\${ZLIB_INCLUDE_DIR}\")\n"
         "set(ZLIB_LIBRARIES ZLIB::ZLIB)\n"
-        "set(ZLIB_VERSION 1.3.2)\nset(ZLIB_VERSION_STRING 1.3.2)\n"
+        "set(ZLIB_VERSION 1.4)\nset(ZLIB_VERSION_STRING 1.4)\n"
     )
 endfunction()
 
@@ -238,6 +238,11 @@ function(cemu_add_libusb)
         pkg_check_modules(CEMU_SYSTEM_LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0>=1.0.16)
         add_library(CEmu::LibUSB ALIAS PkgConfig::CEMU_SYSTEM_LIBUSB)
         return()
+    endif()
+    # libusb's link probe finds pipe2 in SDK 27 even for older deployment
+    # targets. Use its pipe + fcntl fallback where pipe2 is unavailable.
+    if(APPLE AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "27.0")
+        set(HAVE_PIPE2 OFF)
     endif()
     CPMAddPackage(
         NAME libusb VERSION 1.0.30
