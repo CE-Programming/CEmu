@@ -20,6 +20,9 @@ only. The command-line option overrides the saved port at startup:
 CEmu --arm-gdb-port 3333
 ```
 
+Choose a different port for the [eZ80 GDB server](gdb-remote.md).
+For example, use `--arm-gdb-port 3333 --ez80-gdb-port 1234` to run both.
+
 The server listens only on `127.0.0.1`. Connect with an ARM GDB build, loading
 an ELF file from the same coprocessor firmware when symbols or source-level
 debugging are needed:

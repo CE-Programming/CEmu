@@ -1,0 +1,8 @@
+__pycache__/
+fixture/bin/
+fixture/obj/
+fixture_nested/bin/
+fixture_nested/obj/
+fixture_frames/bin/
+fixture_frames/obj/
+!ubsan.supp

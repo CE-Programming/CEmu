@@ -656,10 +656,12 @@ private:
     void optUsb(CEmuOpts &o);
     void optLoadFiles(CEmuOpts &o);
     void optAttemptLoad(CEmuOpts &o);
+    enum class GdbTarget { Ez80, Arm };
+    bool startEz80GdbServer(quint16 port);
+    void showGdbServerSettings(QWidget *parent, GdbTarget target);
 #ifdef COPROC_DEBUG_SUPPORT
     bool ensureArmGdbServer();
     bool startArmGdbServer(quint16 port);
-    void showArmGdbServerSettings(QWidget *parent);
     void showArmDebugger();
 #endif
 
@@ -827,6 +829,7 @@ private:
     QAction *m_actionToggleUI;
     QAction *m_actionAddMemory;
     QAction *m_actionAddVisualizer;
+    QAction *m_actionEz80GdbServer = nullptr;
 #ifdef COPROC_DEBUG_SUPPORT
     QAction *m_actionArmDebugger = nullptr;
     QAction *m_actionArmGdbServer = nullptr;
@@ -1138,10 +1141,16 @@ private:
     uint16_t m_usbLangId = 0x0409;
 #endif
     QButtonGroup *m_usbConnectGroup = nullptr;
+    struct GdbPort {
+        QString setting;
+        quint16 configured = 0;
+        quint16 listening = 0;
+    };
+    GdbPort m_ez80GdbPort{QStringLiteral("Debugger/ez80_gdb_port")};
+    GdbPort m_armGdbPort{QStringLiteral("Debugger/arm_gdb_port")};
 #ifdef COPROC_DEBUG_SUPPORT
     ArmDebugger *m_armDebugger = nullptr;
     ArmGdbServer *m_armGdbServer = nullptr;
-    quint16 m_armGdbPort = 0;
 #endif
 
 #ifdef _WIN32

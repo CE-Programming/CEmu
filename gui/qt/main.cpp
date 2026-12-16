@@ -3,6 +3,7 @@
 #include "keypad/qtkeypadbridge.h"
 
 #include <QtCore/QProcess>
+#include <QtCore/QRegularExpression>
 #include <QtCore/QCommandLineOption>
 #include <QtCore/QCommandLineParser>
 #include <QtCore/QLocale>
@@ -99,6 +100,10 @@ int main(int argc, char *argv[]) {
                 QCoreApplication::translate("main", "Script"));
     parser.addOption(luaScript);
 
+    QCommandLineOption ez80GdbPort(QStringList() << QStringLiteral("ez80-gdb-port"),
+                QCoreApplication::translate("main", "Listen for an eZ80 GDB client on localhost:<Port>."),
+                QCoreApplication::translate("main", "Port"));
+    parser.addOption(ez80GdbPort);
 #ifdef COPROC_DEBUG_SUPPORT
     QCommandLineOption armGdbPort(QStringList() << QStringLiteral("arm-gdb-port"),
                 QCoreApplication::translate("main", "Listen for an ARM coprocessor GDB client on localhost:<Port>."),
@@ -198,9 +203,6 @@ int main(int argc, char *argv[]) {
     opts.deforceReset       = parser.isSet(deforceReset);
     opts.forceReloadRom     = parser.isSet(forceRomReload);
     opts.ipcOnly            = parser.isSet(ipcOnly);
-#ifdef COPROC_DEBUG_SUPPORT
-    opts.armGdbPort         = 0;
-#endif
     opts.romFile            = parser.value(loadRomFile);
     opts.settingsFile       = parser.value(settingsFile);
     opts.launchPrgm         = parser.value(launchPrgm);
@@ -215,16 +217,24 @@ int main(int argc, char *argv[]) {
     for (const QString &script : parser.values(luaScript)) {
         opts.luaScripts.append(QFileInfo(script).absoluteFilePath());
     }
-#ifdef COPROC_DEBUG_SUPPORT
-    if (parser.isSet(armGdbPort)) {
-        bool validPort = false;
-        const uint port = parser.value(armGdbPort).toUInt(&validPort);
-        if (!validPort || !port || port > 65535) {
-            fprintf(stderr, "Invalid ARM GDB port: %s\n",
-                    parser.value(armGdbPort).toUtf8().constData());
-            return EXIT_FAILURE;
+    const auto parseGdbPort = [&](const QCommandLineOption &option, quint16 &port) {
+        if (!parser.isSet(option)) return true;
+        const QString value = parser.value(option);
+        bool ok;
+        port = value.toUShort(&ok);
+        if (!ok || !port || value.contains(QRegularExpression(QStringLiteral("[^0-9]")))) {
+            fprintf(stderr, "Invalid --%s port: %s\n", option.names().first().toUtf8().constData(),
+                    value.toUtf8().constData());
+            return false;
         }
-        opts.armGdbPort = static_cast<quint16>(port);
+        return true;
+    };
+    if (!parseGdbPort(ez80GdbPort, opts.ez80GdbPort)) return EXIT_FAILURE;
+#ifdef COPROC_DEBUG_SUPPORT
+    if (!parseGdbPort(armGdbPort, opts.armGdbPort)) return EXIT_FAILURE;
+    if (opts.armGdbPort && opts.armGdbPort == opts.ez80GdbPort) {
+        fprintf(stderr, "The eZ80 and ARM GDB servers require different ports.\n");
+        return EXIT_FAILURE;
     }
 #endif
     opts.reset              = parser.isSet(resetOption);

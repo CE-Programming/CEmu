@@ -1,6 +1,7 @@
 #ifdef DEBUG_SUPPORT
 
 #include "debug.h"
+#include "gdbstub.h"
 #include "../atomics.h"
 #include "../mem.h"
 #include "../emu.h"
@@ -107,6 +108,7 @@ void debug_init(void) {
 }
 
 void debug_free(void) {
+    gdbstub_shutdown();
     free(debug.stack);
     free(debug.addr);
     free(debug.port);
@@ -195,17 +197,35 @@ int debug_get_flags(void) {
     return atomic_load_explicit(&debug_atomics.flags, memory_order_relaxed);
 }
 
-void debug_open(int reason, uint32_t data) {
-    if ((cpu_check_signals() & CPU_SIGNAL_EXIT) || debug_is_open()) {
-        return;
+static bool gdb_owns_stop(int reason, uint32_t addr) {
+    int mask;
+    switch (reason) {
+        case DBG_BREAKPOINT: mask = DBG_MASK_EXEC; break;
+        case DBG_WATCHPOINT_READ: mask = DBG_MASK_READ; break;
+        case DBG_WATCHPOINT_WRITE: mask = DBG_MASK_WRITE; break;
+        default: return false;
     }
+    return (debug.addr[addr] & DBG_MASK_GDB) && (gdbstub_watch_mask(addr) & mask);
+}
 
-    /* fixup reason for basic debugger */
-    if (debug.basicMode) {
+/* The GUI checks its rows and Lua conditions while the CPU thread waits in
+   gui_debug_open. Only an accepted trigger should stop the remote client. */
+static bool forwardToGdb;
+
+bool debug_forward_to_gdb(void) {
+    forwardToGdb = gdbstub_is_connected();
+    return forwardToGdb;
+}
+
+/* Return true only if GDB handled this event and chose how to resume. */
+static bool dispatch_debug_event(int reason, uint32_t data) {
+    /* GUI filters must not suppress GDB's own stops, including software steps. */
+    const bool gdbStop = gdb_owns_stop(reason, data);
+    if (debug.basicMode && !gdbStop) {
         if (reason == DBG_WATCHPOINT_WRITE) {
             if (data == DBG_BASIC_CURPC+2) {
                 if (debug.basicDeferPC) {
-                    return;
+                    return false;
                 }
                 reason = DBG_BASIC_CURPC_WRITE;
             } else if (data == DBG_BASIC_BEGPC+2) {
@@ -237,7 +257,7 @@ void debug_open(int reason, uint32_t data) {
                         reason = DBG_BASIC_CURPC_WRITE;
                     }
                 } else {
-                    return;
+                    return false;
                 }
             }
         }
@@ -258,13 +278,13 @@ void debug_open(int reason, uint32_t data) {
 
         if (!debug.basicModeLive && reason > DBG_BASIC_LIVE_START && reason < DBG_BASIC_LIVE_END &&
             !(reason == DBG_BASIC_BASIC_PROG_WRITE && basicBreakpointCount)) {
-            return;
+            return false;
         }
     }
 
-    if ((debug_get_flags() & DBG_IGNORE) &&
+    if (!gdbStop && (debug_get_flags() & DBG_IGNORE) &&
         ((reason >= DBG_BREAKPOINT && reason <= DBG_REG_WRITE) || reason == DBG_BASIC_BREAKPOINT)) {
-        return;
+        return false;
     }
 
     debug_clear_step();
@@ -281,7 +301,18 @@ void debug_open(int reason, uint32_t data) {
     debug.flashDelayCycles = cpu.flashDelayCycles;
 
     debug_atomics.open = true;
-    gui_debug_open(reason, data);
+    bool stopped;
+    if (!gdbStop && ((reason >= DBG_BREAKPOINT && reason <= DBG_REG_WRITE) ||
+                     reason == DBG_BASIC_BREAKPOINT || reason == DBG_BASIC_STEP)) {
+        forwardToGdb = false;
+        gui_debug_open(reason, data);
+        stopped = forwardToGdb && gdbstub_on_debug(reason, data);
+    } else {
+        stopped = gdbstub_on_debug(reason, data);
+        if (!stopped) {
+            gui_debug_open(reason, data);
+        }
+    }
     debug_atomics.open = false;
 
     cpu.next = debug.cpuNext;
@@ -293,6 +324,25 @@ void debug_open(int reason, uint32_t data) {
     cpu.flashCacheMisses = debug.flashCacheMisses;
     cpu.flashTotalAccesses = debug.flashTotalAccesses;
     cpu.flashDelayCycles = debug.flashDelayCycles;
+    return stopped;
+}
+
+void debug_open(int reason, uint32_t data) {
+    if ((cpu_check_signals() & CPU_SIGNAL_EXIT) || debug_is_open()) {
+        return;
+    }
+    /* A step armed at a watchpoint or interrupt can encounter a GUI breakpoint
+       before executing anything. Only a step deferred by debug_inst_start
+       has already reached its destination when that breakpoint is skipped. */
+    const bool stepComplete = (reason == DBG_BREAKPOINT && debug.stepAtBreakpoint) ||
+                              reason == DBG_WATCHPOINT_READ || reason == DBG_WATCHPOINT_WRITE;
+    if (!dispatch_debug_event(reason, data) && gdbstub_step_pending()) {
+        if (stepComplete) {
+            dispatch_debug_event(DBG_STEP, cpu.registers.PC);
+        } else {
+            debug.step = true;
+        }
+    }
 }
 
 static bool reg_bit_get(const uint64_t mask, const unsigned id) {
@@ -485,7 +535,7 @@ void debug_step(int mode, uint32_t addr) {
 }
 
 void debug_clear_step(void) {
-    debug.step = debug.stepOver = false;
+    debug.step = debug.stepOver = debug.stepAtBreakpoint = false;
     debug.tempExec = debug.stepOut = ~0u;
     debug.untilRet = false;
     debug.untilRetBase = 0;
@@ -521,14 +571,24 @@ void debug_clear_basic_step(void) {
 }
 
 void debug_inst_start(void) {
+    const bool gdbWatch = debug.gdbWatch;
+    if (unlikely(gdbWatch)) {
+        gdbstub_handle_watch();
+    }
     uint32_t pc = cpu.registers.PC;
     debug.addr[pc] |= DBG_INST_START_MARKER;
-    if (unlikely(debug.step)) {
+    /* A step armed at this watchpoint must execute the next instruction first. */
+    if (unlikely(debug.step) && !gdbWatch) {
         int flags = debug.addr[pc];
         if (debug_get_flags() & DBG_IGNORE) {
             flags &= ~DBG_MASK_EXEC;
         }
-        if (!(flags & DBG_MASK_EXEC) && pc != debug.tempExec) {
+        if (unlikely(flags & DBG_MASK_GDB)) {
+            flags |= gdbstub_watch_mask(pc);
+        }
+        if (flags & DBG_MASK_EXEC) {
+            debug.stepAtBreakpoint = true;
+        } else if (pc != debug.tempExec) {
             debug.step = debug.stepOver = false;
             debug_open(DBG_STEP, cpu.registers.PC);
         }
@@ -537,7 +597,10 @@ void debug_inst_start(void) {
 
 void debug_inst_fetch(void) {
     uint32_t pc = cpu.registers.PC;
-    const uint8_t flags = debug.addr[pc] |= DBG_INST_MARKER;
+    uint8_t flags = debug.addr[pc] |= DBG_INST_MARKER;
+    if (unlikely(flags & DBG_MASK_GDB)) {
+        flags |= gdbstub_watch_mask(pc);
+    }
     if (unlikely(flags & (DBG_MASK_EXEC | DBG_MASK_COUNT))) {
         if (flags & DBG_MASK_COUNT) {
             debug_hit_counter_entry_t *entry = debug_hit_counter_find(pc, false);
@@ -556,6 +619,10 @@ void debug_inst_fetch(void) {
 }
 
 void debug_inst_repeat(void) {
+    if (unlikely(debug.gdbWatch)) {
+        gdbstub_handle_watch();
+        return; /* A newly armed step must execute the next block iteration. */
+    }
     if (unlikely(debug.step)) {
         if (debug.stepOver) {
             gui_debug_close();

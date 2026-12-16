@@ -47,6 +47,7 @@ _Note that Release builds have an update checking feature, which is disabled in 
 * Rich text console for easier logging/debugging
 * Code stepping, jumping, and running until the current routine returns (Until RET)
 * R/W/X breakpoints, memory and register watchpoints, and address hit counters
+* [eZ80 remote debugging](docs/gdb-remote.md) with the CE toolchain's GDB
 * eZ80 disassembler with equate autocompletion, backward scrolling, and address history
 * Port monitor/editor
 * General Timer monitor/editor

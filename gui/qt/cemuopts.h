@@ -3,15 +3,14 @@
 
 #include <QtCore/QString>
 #include <QtCore/QStringList>
-#ifdef COPROC_DEBUG_SUPPORT
-# include <QtCore/QtGlobal>
-#endif
+#include <QtCore/QtGlobal>
 
 struct CEmuOpts {
     int speed;
     int fullscreen;
+    quint16 ez80GdbPort = 0;
 #ifdef COPROC_DEBUG_SUPPORT
-    quint16 armGdbPort;
+    quint16 armGdbPort = 0;
 #endif
     bool restoreOnOpen;
     bool useUnthrottled;

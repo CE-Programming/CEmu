@@ -43,6 +43,12 @@ jobs:
         make -C tests/autotester -j"$(nproc)" cemu-headless
         tests/autotester/cemu-headless --help
 
+    - name: Test eZ80 GDB server without a ROM
+      run: |
+        cmake -S tests/gdbstub -B "$RUNNER_TEMP/gdbstub" -DCMAKE_BUILD_TYPE=Debug
+        cmake --build "$RUNNER_TEMP/gdbstub" --parallel "$(nproc)"
+        ctest --test-dir "$RUNNER_TEMP/gdbstub" --output-on-failure
+
   build:
     name: "Build: ${{ matrix.os }} - ${{ matrix.archvariant }}"
     runs-on: ${{ matrix.os }}

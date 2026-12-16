@@ -14,6 +14,7 @@
 #include "tibasicutils.h"
 #include "tivars_lib_cpp/tivars_lib_cpp.hpp"
 #include "../../core/emu.h"
+#include "../../core/debug/gdbstub.h"
 #include "../../core/asic.h"
 #include "../../core/cpu.h"
 #include "../../core/coproc.h"
@@ -75,11 +76,6 @@ Q_DECLARE_METATYPE(emu_data_t)
 using namespace Qt::StringLiterals;
 
 namespace {
-#ifdef COPROC_DEBUG_SUPPORT
-const QString ArmGdbPortSetting = QStringLiteral("Debugger/arm_gdb_port");
-constexpr int ArmGdbMaxPort = 65535;
-#endif
-
 sol::table luaStringList(sol::table &payload, const QStringList &values) {
     sol::state_view lua(payload.lua_state());
     sol::table result = lua.create_table(static_cast<int>(values.size()), 0);
@@ -1277,6 +1273,10 @@ void MainWindow::translateExtras(int init) {
         m_actionToggleUI->setText(MSG_EDIT_UI);
         m_actionAddMemory->setText(MSG_ADD_MEMORY);
         m_actionAddVisualizer->setText(MSG_ADD_VISUALIZER);
+        if (m_actionEz80GdbServer) {
+            m_actionEz80GdbServer->setText(tr("eZ80 GDB Server..."));
+            m_actionEz80GdbServer->setStatusTip(tr("Configure the local eZ80 GDB port and view the connection command."));
+        }
 #ifdef COPROC_DEBUG_SUPPORT
         if (m_actionArmDebugger) m_actionArmDebugger->setText(tr("ARM Coprocessor Debugger..."));
         if (m_actionArmGdbServer) {
@@ -1511,27 +1511,37 @@ void MainWindow::setup() {
 
 
     setUIDocks();
+    m_menuDebug->addSeparator();
+    m_actionEz80GdbServer = m_menuDebug->addAction(tr("eZ80 GDB Server..."));
+    connect(m_actionEz80GdbServer, &QAction::triggered, this, [this] { showGdbServerSettings(this, GdbTarget::Ez80); });
+
+    const auto startupPort = [this](const GdbPort &server, quint16 cliPort) {
+        if (cliPort || !opts.useSettings) return cliPort;
+        return m_config->value(server.setting).toString().toUShort();
+    };
+    m_ez80GdbPort.configured = startupPort(m_ez80GdbPort, opts.ez80GdbPort);
 #ifdef COPROC_DEBUG_SUPPORT
     m_actionArmDebugger = new QAction(QIcon(QStringLiteral(":/icons/resources/icons/debugger.png")),
                                       tr("ARM Coprocessor Debugger..."), this);
     connect(m_actionArmDebugger, &QAction::triggered, this, &MainWindow::showArmDebugger);
-    m_menuDebug->addSeparator();
     m_menuDebug->addAction(m_actionArmDebugger);
     m_actionArmGdbServer = m_menuDebug->addAction(tr("ARM GDB Server..."));
-    connect(m_actionArmGdbServer, &QAction::triggered, this, [this] { showArmGdbServerSettings(this); });
+    connect(m_actionArmGdbServer, &QAction::triggered, this, [this] { showGdbServerSettings(this, GdbTarget::Arm); });
 
-    m_armGdbPort = opts.armGdbPort;
-    if (!m_armGdbPort && opts.useSettings) {
-        const uint savedPort = m_config->value(ArmGdbPortSetting, 0).toUInt();
-        if (savedPort <= ArmGdbMaxPort) m_armGdbPort = static_cast<quint16>(savedPort);
+    m_armGdbPort.configured = startupPort(m_armGdbPort, opts.armGdbPort);
+    if (m_armGdbPort.configured && m_armGdbPort.configured == m_ez80GdbPort.configured) {
+        // An explicit CLI port wins over a saved port for the other CPU.
+        auto &conflict = opts.ez80GdbPort ? m_armGdbPort : m_ez80GdbPort;
+        console(QStringLiteral("[CEmu] Ignoring %1=%2 for this session. The GDB servers require different ports.\n")
+                    .arg(conflict.setting).arg(conflict.configured), EmuThread::ConsoleErr);
+        conflict.configured = 0;
     }
 #endif
     show();
 
+    if (m_ez80GdbPort.configured) startEz80GdbServer(m_ez80GdbPort.configured);
 #ifdef COPROC_DEBUG_SUPPORT
-    if (m_armGdbPort) {
-        ensureArmGdbServer();
-    }
+    if (m_armGdbPort.configured) ensureArmGdbServer();
 #endif
 
     const QByteArray geometry = m_config->value(SETTING_WINDOW_GEOMETRY, QByteArray()).toByteArray();
@@ -1607,9 +1617,21 @@ void MainWindow::setup() {
     m_setup = true;
 }
 
+bool MainWindow::startEz80GdbServer(quint16 port) {
+    const quint16 boundPort = gdbstub_listen(port);
+    if (!boundPort) {
+        console(QStringLiteral("[CEmu] Could not start eZ80 GDB server on 127.0.0.1:%1\n").arg(port),
+                EmuThread::ConsoleErr);
+        return false;
+    }
+    m_ez80GdbPort.listening = boundPort;
+    console(QStringLiteral("[CEmu] eZ80 GDB server listening on 127.0.0.1:%1\n").arg(boundPort));
+    return true;
+}
+
 #ifdef COPROC_DEBUG_SUPPORT
 bool MainWindow::ensureArmGdbServer() {
-    return (m_armGdbServer && m_armGdbServer->port()) || startArmGdbServer(m_armGdbPort);
+    return m_armGdbPort.listening || startArmGdbServer(m_armGdbPort.configured);
 }
 
 bool MainWindow::startArmGdbServer(quint16 port) {
@@ -1622,17 +1644,22 @@ bool MainWindow::startArmGdbServer(quint16 port) {
     if (!server->start(port)) return false;
     delete m_armGdbServer;
     m_armGdbServer = server.release();
+    m_armGdbPort.listening = m_armGdbServer->port();
     return true;
 }
+#endif
 
-void MainWindow::showArmGdbServerSettings(QWidget *parent) {
+void MainWindow::showGdbServerSettings(QWidget *parent, GdbTarget target) {
+    const bool arm = target == GdbTarget::Arm;
+    auto &server = arm ? m_armGdbPort : m_ez80GdbPort;
     QDialog dialog(parent);
-    dialog.setWindowTitle(tr("ARM GDB Server"));
+    dialog.setMinimumSize(434, 250);
+    dialog.setWindowTitle(arm ? tr("ARM GDB Server") : tr("eZ80 GDB Server"));
     auto *layout = new QFormLayout(&dialog);
     QSpinBox port;
-    port.setRange(0, ArmGdbMaxPort);
+    port.setRange(0, 65535);
     port.setSpecialValueText(tr("Automatic"));
-    port.setValue(m_armGdbPort);
+    port.setValue(server.configured);
     layout->addRow(tr("Local TCP port"), &port);
 
     const QString persistence = opts.useSettings ? tr("A saved fixed port starts when CEmu launches.")
@@ -1649,9 +1676,8 @@ void MainWindow::showArmGdbServerSettings(QWidget *parent) {
     layout->addRow(&feedback);
 
     const auto updateEndpoint = [&] {
-        const quint16 listeningPort = m_armGdbServer ? m_armGdbServer->port() : 0;
-        endpoint.setText(listeningPort ? QStringLiteral("target remote 127.0.0.1:%1").arg(listeningPort)
-                                       : tr("Server is idle."));
+        endpoint.setText(server.listening ? QStringLiteral("target remote 127.0.0.1:%1").arg(server.listening)
+                                          : tr("Server is idle."));
     };
     updateEndpoint();
     QDialogButtonBox buttons(QDialogButtonBox::Apply | QDialogButtonBox::Close);
@@ -1660,26 +1686,47 @@ void MainWindow::showArmGdbServerSettings(QWidget *parent) {
     connect(&port, &QSpinBox::valueChanged, &feedback, &QLabel::clear);
     connect(buttons.button(QDialogButtonBox::Apply), &QPushButton::clicked, &dialog, [&] {
         const auto requestedPort = static_cast<quint16>(port.value());
-        const quint16 listeningPort = m_armGdbServer ? m_armGdbServer->port() : 0;
-        if (!listeningPort || (requestedPort != listeningPort && requestedPort != m_armGdbPort)) {
-            if (listeningPort && (m_armGdbServer->hasClient() ||
-                                  (m_armDebugger && m_armDebugger->isConnectedToServer(listeningPort)))) {
-                feedback.setText(tr("Detach GDB or close the ARM debugger before changing the port."));
-                return;
+#ifdef COPROC_DEBUG_SUPPORT
+        const auto &other = arm ? m_ez80GdbPort : m_armGdbPort;
+        if (requestedPort && (requestedPort == other.configured || requestedPort == other.listening ||
+                              (opts.useSettings && requestedPort == m_config->value(other.setting).toUInt()))) {
+            feedback.setText(tr("The eZ80 and ARM GDB servers require different ports."));
+            return;
+        }
+#endif
+        if (!server.listening || (requestedPort != server.listening && requestedPort != server.configured)) {
+            bool started;
+#ifdef COPROC_DEBUG_SUPPORT
+            if (arm) {
+                if (server.listening && (m_armGdbServer->hasClient() ||
+                                         (m_armDebugger && m_armDebugger->isConnectedToServer(server.listening)))) {
+                    feedback.setText(tr("Detach GDB or close the ARM debugger before changing the port."));
+                    return;
+                }
+                started = startArmGdbServer(requestedPort);
+            } else
+#endif
+            {
+                if (gdbstub_is_connected()) {
+                    feedback.setText(tr("Detach GDB before changing the port."));
+                    return;
+                }
+                started = startEz80GdbServer(requestedPort);
             }
-            if (!startArmGdbServer(requestedPort)) {
+            if (!started) {
                 feedback.setText(tr("Could not start the server on this port. See the CEmu console for details."));
                 return;
             }
         }
-        m_armGdbPort = requestedPort;
-        if (opts.useSettings) m_config->setValue(ArmGdbPortSetting, requestedPort);
+        server.configured = requestedPort;
+        if (opts.useSettings) m_config->setValue(server.setting, requestedPort);
         updateEndpoint();
         feedback.setText(opts.useSettings ? tr("Port saved.") : tr("Port applied for this session."));
     });
     dialog.exec();
 }
 
+#ifdef COPROC_DEBUG_SUPPORT
 void MainWindow::showArmDebugger() {
     if (!ensureArmGdbServer()) {
         QMessageBox::warning(this, MSG_ERROR,
@@ -1689,7 +1736,7 @@ void MainWindow::showArmDebugger() {
     if (!m_armDebugger) {
         m_armDebugger = new ArmDebugger(this);
         connect(m_armDebugger, &ArmDebugger::configureServerRequested, this,
-                [this] { showArmGdbServerSettings(m_armDebugger); });
+                [this] { showGdbServerSettings(m_armDebugger, GdbTarget::Arm); });
         connect(m_armDebugger, &ArmDebugger::reconnectRequested, this, &MainWindow::showArmDebugger);
     }
     if (!m_armDebugger->isConnectedToServer(m_armGdbServer->port())) {
@@ -1845,6 +1892,7 @@ void MainWindow::optAttemptLoad(CEmuOpts &o) {
 }
 
 MainWindow::~MainWindow() {
+    if (m_ez80GdbPort.listening) gdbstub_shutdown();
 #ifdef COPROC_DEBUG_SUPPORT
     delete m_armDebugger;
     m_armDebugger = nullptr;

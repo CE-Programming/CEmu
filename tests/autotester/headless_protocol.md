@@ -34,6 +34,11 @@ make -C tests/autotester clean
 
 Start it with either a ROM or a saved CEmu image.
 
+With `DEBUG_SUPPORT=1`, add `--ez80-gdb-port 1234` to start the
+[eZ80 GDB server](../../docs/gdb-remote.md) on `127.0.0.1`. The port must
+be available and in the range 1 to 65535. The server processes requests
+during emulation, for example while `run-realtime 60000` is running.
+
 You can also pass the python models' SAMD21 flash image:
 
 ```sh

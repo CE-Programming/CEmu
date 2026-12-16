@@ -587,11 +587,7 @@ void MainWindow::debugCommand(int reason, uint32_t data) {
             }
 
             text = tr("Hit ") + type + tr(" watchpoint ") + input + QStringLiteral(" (") + label + QStringLiteral(")");
-            // Raise the debugger before going to the memory address so the memory docks are updated
-            ui->debuggerLabel->setText(text);
-            debugRaise();
-            gotoMemAddrNoRaise(static_cast<uint32_t>(hex2int(input)));
-            return;
+            break;
         case DBG_REG_READ:
         case DBG_REG_WRITE: {
             const QString rn = kRegIdToName[data];
@@ -660,10 +656,8 @@ void MainWindow::debugCommand(int reason, uint32_t data) {
                 emu.resume();
                 return;
             }
-            ui->debuggerLabel->setText(
-                tr("Hit BASIC source breakpoint in %1 at line %2").arg(program).arg(line));
-            debugBasicRaise();
-            return;
+            text = tr("Hit BASIC source breakpoint in %1 at line %2").arg(program).arg(line);
+            break;
         }
         case DBG_BASIC_STEP: {
             if (debugBasicUpdate(false) == DBG_BASIC_NO_EXECUTING_PRGM) {
@@ -689,8 +683,7 @@ void MainWindow::debugCommand(int reason, uint32_t data) {
                 emu.resume();
                 return;
             }
-            debugBasicRaise();
-            return;
+            break;
         }
         case DBG_USER:
         default:
@@ -698,11 +691,23 @@ void MainWindow::debugCommand(int reason, uint32_t data) {
             return;
     }
 
-    // Checked everything, now we should raise the debugger
+    // Only forward accepted triggers, after checking rows and Lua conditions.
+    if (debug_forward_to_gdb()) {
+        emu.resume();
+        return;
+    }
     if (!text.isEmpty()) {
         ui->debuggerLabel->setText(text);
     }
+    if (reason == DBG_BASIC_BREAKPOINT || reason == DBG_BASIC_STEP) {
+        debugBasicRaise();
+        return;
+    }
     debugRaise();
+    if (reason == DBG_WATCHPOINT_READ || reason == DBG_WATCHPOINT_WRITE) {
+        // Raise the debugger first so the memory docks are updated.
+        gotoMemAddrNoRaise(data);
+    }
 }
 
 void MainWindow::debugSync() const {

@@ -9,6 +9,7 @@
 #include "defines.h"
 #include "schedule.h"
 #include "debug/debug.h"
+#include "debug/gdbstub.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -287,6 +288,12 @@ static bool emu_run_slice(uint64_t ticks) {
     bool stopped = false;
     sched.run_event_triggered = false;
     sched_repeat(SCHED_RUN, ticks);
+#ifdef DEBUG_SUPPORT
+    /* Poll once per run tick (normally 1 ms), not for every hardware event. */
+    if (!(cpu_check_signals() & CPU_SIGNAL_EXIT)) {
+        gdbstub_poll();
+    }
+#endif
     while (!((signals = cpu_clear_signals()) & CPU_SIGNAL_EXIT)) {
         if (signals & CPU_SIGNAL_ON_KEY) {
             keypad_on_check();

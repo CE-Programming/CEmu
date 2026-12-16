@@ -27,6 +27,9 @@ namespace cemucore
 {
     extern "C"
     {
+        #ifdef DEBUG_SUPPORT
+        #include "../../core/debug/gdbstub.h"
+        #endif
         #include "../../core/coproc.h"
         #include "../../core/flash.h"
         #include "../../core/usb/usb.h"
@@ -98,6 +101,9 @@ struct options_t {
     std::string image;
     std::string arm_rom;
     uint32_t run_rate = 1000;
+#ifdef DEBUG_SUPPORT
+    uint16_t ez80_gdb_port = 0;
+#endif
 };
 
 bool parseUnsigned(const std::string& text, uint32_t& result)
@@ -237,7 +243,11 @@ void printUsage(const char *program)
 {
     std::cerr << "Usage: " << program
               << " (--rom <file> | --image <file>) [--arm-rom <file>]"
-                 " [--run-rate <ticks-per-second>]\n";
+                 " [--run-rate <ticks-per-second>]"
+#ifdef DEBUG_SUPPORT
+                 " [--ez80-gdb-port <port>]"
+#endif
+                 "\n";
 }
 
 bool parseOptions(int argc, char **argv, options_t& options)
@@ -259,6 +269,16 @@ bool parseOptions(int argc, char **argv, options_t& options)
             options.image = value;
         } else if (arg == "--arm-rom") {
             options.arm_rom = value;
+#ifdef DEBUG_SUPPORT
+        } else if (arg == "--ez80-gdb-port") {
+            uint32_t port;
+            if (value.find_first_not_of("0123456789") != std::string::npos ||
+                !parseUnsigned(value, port) || !port || port > UINT16_MAX) {
+                std::cerr << "Invalid eZ80 GDB port: " << value << '\n';
+                return false;
+            }
+            options.ez80_gdb_port = static_cast<uint16_t>(port);
+#endif
         } else if (arg == "--run-rate") {
             if (!parseUnsigned(value, options.run_rate) || !options.run_rate) {
                 std::cerr << "Invalid run rate: " << value << '\n';
@@ -670,6 +690,13 @@ int main(int argc, char **argv)
         ~debugger_lifetime_t() { cemucore::debug_free(); }
     } debugger_lifetime;
     cemucore::debug_flag(DBG_SOFT_COMMANDS, true);
+    if (options.ez80_gdb_port) {
+        if (!cemucore::gdbstub_listen(options.ez80_gdb_port)) {
+            std::cerr << "Could not start eZ80 GDB server on 127.0.0.1:" << options.ez80_gdb_port << '\n';
+            return EXIT_FAILURE;
+        }
+        std::cerr << "[CEmu] eZ80 GDB server listening on 127.0.0.1:" << options.ez80_gdb_port << '\n';
+    }
 #endif
 
     const cemucore::emu_data_t type = options.image.empty()

@@ -154,7 +154,7 @@
         </g>
         <g id="debug">
             <rect x="24" y="576" width="376" height="258" rx="24" fill="#fff"/>
-            <g transform="translate(212 655)">
+            <g transform="translate(212 635)">
                 <rect x="-118" y="-26" width="236" height="60" rx="15" fill="#eee7fb"/>
                 <rect x="-118" y="-30" width="236" height="57" rx="14" fill="#f8f4ff" stroke="#e5d6fa" stroke-width="2"/>
                 <circle cx="-88" cy="-2" r="12" fill="#f43772"/>
@@ -162,9 +162,10 @@
                 <path d="M-40 -14l21 12 -21 12Z" fill="#8b31e6"/>
                 <path d="M13 -3a13 13 0 0 1 26 0v9m-8 -7 8 8 8 -8 M26 6h0.2 M84 -13v22 M76 1l8 8 8 -8 M75 15h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none" stroke="#7d33e8"/>
             </g>
-            <text x="212" y="748" font-size="36" font-weight="700" text-anchor="middle" letter-spacing="-1.2" fill="url(#ink)">eZ80 &amp; TI-BASIC</text>
-            <text x="212" y="783" font-size="22" font-weight="500" text-anchor="middle" letter-spacing="-0.45" fill="#322242">Watch register reads and writes</text>
-            <text x="212" y="812" font-size="22" font-weight="500" text-anchor="middle" letter-spacing="-0.45" fill="#322242">Edit programs and set breakpoints</text>
+            <text x="212" y="714" font-size="36" font-weight="700" text-anchor="middle" letter-spacing="-1.2" fill="url(#ink)">Debugging</text>
+            <text x="212" y="756" font-size="22" font-weight="500" text-anchor="middle" letter-spacing="-0.45" fill="#322242">Experimental eZ80 GDB server,</text>
+            <text x="212" y="784" font-size="22" font-weight="500" text-anchor="middle" letter-spacing="-0.45" fill="#322242">Register read/write watches,</text>
+            <text x="212" y="812" font-size="22" font-weight="500" text-anchor="middle" letter-spacing="-0.95" fill="#322242">TI-Basic: breakpoints &amp; built-in editor</text>
         </g>
         <g id="usb">
             <rect x="420" y="576" width="376" height="258" rx="24" fill="url(#glass)" stroke="white" stroke-opacity=".5" stroke-width="1.5"/>
@@ -212,8 +213,8 @@
                 <path d="M146 39l7 34 8 -10 8 14 7 -4 -8 -14 12 -1Z" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="#311645"/>
             </g>
             <text x="996" y="748" font-size="36" font-weight="700" text-anchor="middle" letter-spacing="-1.2" fill="url(#ink)">LCD tools</text>
-            <text x="996" y="783" font-size="23" font-weight="500" text-anchor="middle" letter-spacing="0" fill="#322242">Edit gamma curves and</text>
-            <text x="996" y="812" font-size="23" font-weight="500" text-anchor="middle" letter-spacing="0" fill="#322242">inspect panel timing</text>
+            <text x="996" y="783" font-size="23" font-weight="500" text-anchor="middle" letter-spacing="0" fill="#322242">Edit gamma curves, inspect</text>
+            <text x="996" y="812" font-size="23" font-weight="500" text-anchor="middle" letter-spacing="0" fill="#322242">panel timings, and more</text>
         </g>
         <g id="memory">
             <rect x="24" y="854" width="368" height="162" rx="24" fill="url(#glass)" stroke="white" stroke-opacity=".5" stroke-width="1.5"/>
