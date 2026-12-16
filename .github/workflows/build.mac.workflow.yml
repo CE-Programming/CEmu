@@ -46,7 +46,7 @@ jobs:
         brew install ninja pkg-config
 
     - name: Install latest CMake
-      uses: lukka/get-cmake@628dd514bed37cb0a609e84a6186cbbaa2fc0140 # latest as of 2025-10-04
+      uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
 
     - name: Build CEmu ${{ matrix.config }}
       uses: ./.github/actions/build-cemu
@@ -111,7 +111,7 @@ jobs:
 
     - name: Update nightly release
       if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-      uses: softprops/action-gh-release@6680cc089e59314c4460b839412c25fb6a71ce3b # latest as of 2026-10-31
+      uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
       with:
         tag_name: nightly
         prerelease: true
