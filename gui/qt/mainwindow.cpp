@@ -3330,12 +3330,16 @@ void MainWindow::disasmLine(bool prepend) {
     disasm.instr.operands.clear();
     disasm.instr.size = 0;
 
-    auto range = disasm.map.equal_range(static_cast<uint32_t>(disasm.base));
+    const auto address = static_cast<uint32_t>(disasm.base);
+    const auto *function = DebugSymbols::functionAt(disasm.functions, address);
+    auto range = disasm.map.equal_range(address);
     for (auto sit = range.first; sit != range.second; sit++) {
         if (disasm.base >= 512 || sit->second[0] == '_') {
-            line = QStringLiteral("%1  %2:")
-                   .arg(disasm.addr ? int2hex(static_cast<uint32_t>(disasm.base), 6) : QString(),
-                        QString::fromStdString(sit->second));
+            QString label = QString::fromStdString(sit->second);
+            if (function && function->address == address && function->name == label) {
+                label += QStringLiteral(" (%1 B)").arg(function->functionSize);
+            }
+            line = QStringLiteral("%1  %2:").arg(disasm.addr ? int2hex(address, 6) : QString(), label);
 
             if (!prepend && !cursor.atStart()) {
                 cursor.insertBlock();
@@ -3356,6 +3360,12 @@ void MainWindow::disasmLine(bool prepend) {
                         disasm.bytes ? QString::fromStdString(disasm.instr.data).leftJustified(12, ' ') : QStringLiteral(" "),
                         QString::fromStdString(disasm.instr.opcode),
                         QString::fromStdString(disasm.instr.operands));
+    // Keep ordinary rows compact. Identify the PC and navigation destination
+    // even when the start of the function has scrolled out of view.
+    if (function && address != function->address &&
+        (disasm.highlight.pc || disasm.base == m_disasmAddr)) {
+        line += QStringLiteral("  ; %1 (%2 B)").arg(function->location(address)).arg(function->functionSize);
+    }
 
     if (!prepend && !cursor.atStart()) {
         cursor.insertBlock();

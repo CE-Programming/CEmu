@@ -2419,6 +2419,7 @@ void MainWindow::updateLabels() {
 void MainWindow::equatesRefresh() {
     disasm.map.clear();
     disasm.reverse.clear();
+    disasm.functions.clear();
     markDisasmGotoCompletionsDirty();
     for (const auto &program : std::as_const(m_equatePrograms)) {
         const auto files = DebugSymbols::companions(program);
@@ -2464,6 +2465,7 @@ bool MainWindow::equatesAddFile(const QString &fileName, bool manual) {
     for (const auto &symbol : symbols) {
         if (!symbol.name.isEmpty() && symbol.address >= 0x80 && symbol.address < 0x1000000) {
             equatesAddEquate(symbol.name, symbol.address);
+            if (symbol.functionSize) disasm.functions.insert(symbol.address, symbol);
             loaded = true;
         }
     }
@@ -2503,6 +2505,10 @@ bool MainWindow::equatesAddEquateInternal(const QString &name, uint32_t address)
         const uint32_t oldAddress = std::exchange(mapIter->second, address);
         if (oldAddress == address) {
             return false;
+        }
+        auto function = disasm.functions.find(oldAddress);
+        if (function != disasm.functions.end() && function->name.compare(name, Qt::CaseInsensitive) == 0) {
+            disasm.functions.erase(function);
         }
         auto [addrIt, nameIt] = disasm.map.equal_range(oldAddress);
         for (auto it = addrIt; it != nameIt; ) {

@@ -138,6 +138,15 @@ QString getAddressOfEquate(const std::string &in) {
     const auto item = disasm.reverse.find(in);
     if (item != disasm.reverse.end()) {
         value = int2hex(item->second, 6);
+    } else if (const auto plus = in.rfind("+$"); plus != std::string::npos) {
+        const auto base = disasm.reverse.find(in.substr(0, plus));
+        if (base == disasm.reverse.end()) return {};
+        const auto *function = DebugSymbols::functionAt(disasm.functions, base->second);
+        bool ok;
+        const uint32_t offset = QString::fromStdString(in.substr(plus + 2)).toUInt(&ok, 16);
+        if (ok && function && function->address == base->second && offset < function->functionSize) {
+            value = int2hex(base->second + offset, 6);
+        }
     } else {
         uint32_t conv = 0xFFFFFFFFu;
         if (in == "AF") {

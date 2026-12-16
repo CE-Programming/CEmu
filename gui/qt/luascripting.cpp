@@ -1593,6 +1593,12 @@ void MainWindow::initLuaThings(sol::state &lua, bool isREPL) {
         instruction["address"] = static_cast<uint32_t>(disasm.base);
         instruction["next"] = static_cast<uint32_t>(disasm.next);
         instruction["size"] = disasm.instr.size;
+        if (const auto *function = DebugSymbols::functionAt(disasm.functions, disasm.base)) {
+            instruction["functionName"] = function->name.toStdString();
+            instruction["functionAddress"] = function->address;
+            instruction["functionSize"] = function->functionSize;
+            instruction["functionOffset"] = disasm.base - function->address;
+        }
         instruction["bytes"] = disasm.instr.data;
         instruction["opcode"] = disasm.instr.opcode;
         instruction["operands"] = disasm.instr.operands;

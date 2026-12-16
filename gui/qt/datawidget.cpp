@@ -133,6 +133,21 @@ void DataWidget::highlightCurrentLine() {
 
             QTextCursor cursor = textCursor();
             cursor.select(QTextCursor::WordUnderCursor);
+            // Follow the entire function+offset when clicking either part.
+            static const QRegularExpression location(QStringLiteral(R"(([.\w$]+)\+\$[0-9A-Fa-f]+)"));
+            const auto block = cursor.block();
+            const int pos = textCursor().positionInBlock();
+            auto matches = location.globalMatch(block.text());
+            while (matches.hasNext()) {
+                const auto match = matches.next();
+                // Indexed operands such as (ix+$12) still select the register.
+                if (pos >= match.capturedStart() && pos < match.capturedEnd() &&
+                    disasm.reverse.contains(match.captured(1).toUpper().toStdString())) {
+                    cursor.setPosition(block.position() + match.capturedStart());
+                    cursor.setPosition(block.position() + match.capturedEnd(), QTextCursor::KeepAnchor);
+                    break;
+                }
+            }
             if (cursor.selectedText().isEmpty()) {
                 return;
             }
@@ -224,7 +239,7 @@ AsmHighlighter::AsmHighlighter(QTextDocument *parent, AsmSyntax syntax)
     rule.format = parenFormat;
     highlightingRules.append(rule);
 
-    labelPattern = QRegularExpression(QStringLiteral("^(%1)\\s+(\\S+):")
+    labelPattern = QRegularExpression(QStringLiteral("^(%1)\\s+(\\S+)(?: \\(\\d+ B\\))?:")
                                       .arg(disasm.addr ? QStringLiteral("[0-9a-fA-F]+") : QString()));
     instructionPattern = QRegularExpression(QStringLiteral("^(%1) ([ R])([ W])([ X])\\s+(%2)\\s+(\\S+)")
                                             .arg(disasm.addr ? QStringLiteral("[0-9a-fA-F]+") : QString(),

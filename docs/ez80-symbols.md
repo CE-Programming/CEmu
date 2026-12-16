@@ -21,7 +21,17 @@ older assembler maps. Manual files take precedence and remain in the debugger
 configuration. **Refresh** rereads the files after a rebuild. **Clear Equates**
 removes both manual and automatic symbols.
 
-A stripped file may have no
+## Reading the disassembly
+
+An entry such as `_inner (57 B):` marks a 57-byte function. A jump to
+`_inner+$1D` targets the instruction 29 bytes from its start. You can paste
+that expression into **Goto** or Ctrl-click it. The debugger also shows the
+offset at the current PC and the navigation destination. Exact labels take
+precedence over computed offsets.
+
+CEmu reads function sizes from the ELF symbol table. For GNU maps it uses
+the size of a `.text.NAME` input section when `NAME` starts at the same
+address. Other symbols remain exact labels. A stripped file may have no
 symbol table. Intermediate relocatable object files lack final addresses.
 
 The [Lua debugger API](lua-scripting.md) uses the same symbols. For C source

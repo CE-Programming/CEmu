@@ -2,6 +2,7 @@
 #define DISASM_H
 
 #include "../../core/debug/zdis/zdis.h"
+#include "symbols.h"
 
 #include <string>
 #include <unordered_map>
@@ -39,6 +40,7 @@ typedef struct {
     bool tab       : 1;
     map_t map;
     map_value_t reverse;
+    DebugSymbols::Functions functions;
     std::string comma;
 } disasm_state_t;
 

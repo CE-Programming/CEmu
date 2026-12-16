@@ -65,15 +65,24 @@ static std::string strA(uint32_t data) {
         return ret;
     }
     if (disasm.il) {
+        if (const auto *function = DebugSymbols::functionAt(disasm.functions, data)) {
+            return function->location(data).toStdString();
+        }
         snprintf(tmpbuf, sizeof(tmpbuf), "$%06X", data);
     } else {
-        range = disasm.map.equal_range(cpu.registers.MBASE<<16|data);
+        const auto address = cpu.registers.MBASE << 16 | data;
+        range = disasm.map.equal_range(address);
         for (sit = range.first; sit != range.second; ++sit) {
             if (high || sit->second[0] == '_') {
                 if (!ret.empty()) {
                     ret += '|';
                 }
                 ret += sit->second;
+            }
+        }
+        if (ret.empty()) {
+            if (const auto *function = DebugSymbols::functionAt(disasm.functions, address)) {
+                ret = function->location(address).toStdString();
             }
         }
         if (!ret.empty()) {

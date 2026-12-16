@@ -76,6 +76,18 @@ int main() {
     qToLittleEndian<quint16>(0xfff1, special.data() + 228 + 30);
     const auto absolute = read(special);
     CHECK(error.isEmpty() && absolute.size() == 2 && absolute[1].address == 0xd10020);
+    DebugSymbols::Functions functions;
+    functions.insert(symbols[0].address, symbols[0]);
+    CHECK(!DebugSymbols::functionAt(functions, 0xd0ffff));
+    const auto *main = DebugSymbols::functionAt(functions, 0xd10000);
+    CHECK(main && main->location(0xd10000) == "_main");
+    CHECK(DebugSymbols::functionAt(functions, 0xd1001f) == main);
+    CHECK(main->location(0xd1001f) == "_main+$1F");
+    CHECK(!DebugSymbols::functionAt(functions, 0xd10020));
+    auto oversized = elf;
+    qToLittleEndian<quint32>(0xffffffff, oversized.data() + 228 + 8);
+    symbols = read(oversized);
+    CHECK(symbols.size() == 2 && !symbols[0].functionSize);
     for (const int offset : {5, 16, 18, 35, 46, 48, 132+24, 132+36, 172+19, 228+16, 228+30}) {
         auto bad = elf;
         bad[offset] = char(0xff);

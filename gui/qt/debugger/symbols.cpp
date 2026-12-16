@@ -11,6 +11,18 @@ namespace DebugSymbols {
 
 static constexpr quint32 addressSpace = 1u << 24;
 
+QString Symbol::location(quint32 pc) const {
+    if (pc == address) return name;
+    return name + QStringLiteral("+$") + QString::number(pc - address, 16).toUpper();
+}
+
+const Symbol *functionAt(const Functions &functions, quint32 pc) {
+    auto it = functions.upperBound(pc);
+    if (it == functions.cbegin()) return nullptr;
+    --it;
+    return pc - it.key() < it->functionSize ? &it.value() : nullptr;
+}
+
 // CEdev's final .obj is a little-endian ELF32 executable. Read the fields
 // explicitly so this also works on hosts without <elf.h> or aligned accesses.
 static QList<Symbol> readElf(QByteArrayView data, QString &error) {
