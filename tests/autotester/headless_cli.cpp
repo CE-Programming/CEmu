@@ -302,7 +302,7 @@ bool runCommand(const std::string& line)
     }
     if (command == "help") {
         respond("OK commands: run <ms>; run-realtime <ms>; "
-                "key <name> [hold-ms]; keys <sequence>; "
+                "key <name> [hold-ms]; keys <sequence>; launch-asm <program-name>; "
                 "screenshot <bmp-path>; screen-hash; save-state <path>; "
                 "send-file [ram|archive|auto] <path>; "
                 "usb <VID:PID|bus#address|disconnect>; reset; status; "
@@ -375,6 +375,22 @@ bool runCommand(const std::string& line)
             respond("ERR " + (error.empty() ? std::string("invalid key sequence") : error));
         } else {
             respond("OK keys");
+        }
+        return true;
+    }
+    if (command == "launch-asm") {
+        std::string name, extra;
+        input >> name;
+        const bool valid = !name.empty() && name.size() <= 8 &&
+            name[0] >= 'A' && name[0] <= 'Z' &&
+            name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") == std::string::npos;
+        if (!valid || (input >> extra)) {
+            respond("ERR usage: launch-asm <program-name>");
+        } else {
+            autotester::config.target.name = name;
+            autotester::config.target.isASM = true;
+            autotester::launchCommand({"action", "launch"});
+            respond("OK launch-asm " + name);
         }
         return true;
     }
