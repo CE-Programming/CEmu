@@ -44,7 +44,7 @@ runs:
       working-directory: gui/qt
       shell: pwsh
       run: >-
-        cmake --preset "${{ inputs.preset }}" -DSHORT_VERSION=v3.0
+        cmake --preset "${{ inputs.preset }}" "-DSHORT_VERSION=v3.0"
         -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
     # Save immediately so a later build, signing or packaging failure cannot lose Qt.
