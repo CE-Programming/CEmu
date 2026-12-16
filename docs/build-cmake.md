@@ -175,8 +175,10 @@ repositories must supply CMake 3.24+, Qt 6, Lua 5.4, sol2 3.5+, and Capstone
 4.0.2+ development packages. APNG recording requires an APNG-enabled system libpng; ordinary
 libpng still supports static screenshots. The source service includes Git
 submodules. Update its revision/version and the package metadata together when
-preparing a release. The Coverity workflow uses CMake with installed Qt and CPM
-auxiliary libraries, and remains disabled until explicitly re-enabled.
+preparing a release.
+
+The **Coverity Scan** workflow runs only on manual dispatch from GitHub Actions.
+It uses CMake with system Qt and builds the other dependencies with CPM.
 
 Dependency versions and archive hashes live in
 `gui/qt/cmake/CEmuDependencies.cmake`. Update the CPM libpng together with its APNG

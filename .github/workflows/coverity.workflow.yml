@@ -1,9 +1,7 @@
 name: Coverity Scan
 
-# Kept disabled until Coverity scanning is re-enabled explicitly.
 on:
-  push:
-    branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
