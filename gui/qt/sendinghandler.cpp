@@ -187,6 +187,11 @@ void SendingHandler::linkProgress(int value, int total) {
     }
     guiSend = false;
     removeTemporaryFiles();
+    // Make the new labels available to transfer-complete Lua hooks.
+    if (success && m_sendEquates && !m_pendingPrograms.isEmpty()) {
+        emit loadProgramSymbols(m_pendingPrograms);
+    }
+    m_pendingPrograms.clear();
     emit sendCompleted(success);
     emit sendFinished();
 }
@@ -274,15 +279,12 @@ bool SendingHandler::sendFiles(const QStringList &fileNames, int location, bool 
     }
 
     guiSend = true;
-    m_dirs.clear();
+    m_pendingPrograms.clear();
     m_temporaryFiles = removeAfterSend ? fileNames : QStringList{};
 
     foreach(const QString &fileName, fileNames) {
-        QFileInfo fileInfo(fileName);
-        QString fileDir = fileInfo.absolutePath();
-        if (!m_dirs.contains(fileDir)) {
-            m_dirs.append(fileDir);
-            checkDirForEquateFiles(fileDir);
+        if (m_sendEquates && !removeAfterSend && fileName.endsWith(QStringLiteral(".8xp"), Qt::CaseInsensitive)) {
+            m_pendingPrograms.append(fileName);
         }
         if (addToRecent) {
             addFile(fileName, true);
@@ -305,20 +307,4 @@ bool SendingHandler::sendFiles(const QStringList &fileNames, int location, bool 
 
 void SendingHandler::setLoadEquates(bool state) {
     m_sendEquates = state;
-}
-
-void SendingHandler::checkDirForEquateFiles(QString &dirPath) {
-    QDirIterator dirIt(dirPath, QDirIterator::NoIteratorFlags);
-    while (dirIt.hasNext()) {
-        dirIt.next();
-        QString dirItFile = dirIt.filePath();
-        if (QFileInfo(dirItFile).isFile()) {
-            QString suffix = QFileInfo(dirItFile).suffix();
-            if (suffix == QStringLiteral("map") ||
-                suffix == QStringLiteral("inc") ||
-                suffix == QStringLiteral("lab")) {
-                emit loadEquateFile(dirItFile);
-            }
-        }
-    }
 }

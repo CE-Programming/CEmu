@@ -1566,7 +1566,7 @@ void MainWindow::initLuaThings(sol::state &lua, bool isREPL) {
     debugTable.set_function("loadEquates", [this](const std::string &path) {
         const QString file = QString::fromStdString(path);
         if (!m_equateFiles.contains(file)) m_equateFiles.append(file);
-        equatesAddFile(file);
+        equatesRefresh();
     });
     debugTable.set_function("clearBreakpoints", [this] {
         while (m_breakpoints->rowCount()) breakRemoveRow(m_breakpoints->rowCount() - 1);

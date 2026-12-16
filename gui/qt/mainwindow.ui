@@ -3800,7 +3800,7 @@
           <item>
            <widget class="QCheckBox" name="checkAutoEquates">
             <property name="toolTip">
-             <string>Autoloads any .inc, .map, or .lab found when transferring files </string>
+             <string>Load matching .obj, .map, .inc and .lab files when sending a program</string>
             </property>
             <property name="text">
              <string>Autoload</string>

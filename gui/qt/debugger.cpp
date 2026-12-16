@@ -26,7 +26,6 @@
 #include "debugger/symbols.h"
 
 #include <QtWidgets/QToolTip>
-#include <QtCore/QFileInfo>
 #include <QtCore/QHash>
 #include <QtCore/QStringList>
 #include <QtWidgets/QMenu>
@@ -240,6 +239,7 @@ error:
     }
 
     // add all the equate files and load them in
+    m_equatePrograms.clear();
     m_equateFiles = info.value(QStringLiteral("equates/files")).toStringList();
 
     equatesRefresh();
@@ -2377,6 +2377,7 @@ void MainWindow::stackScroll(int value) {
 
 void MainWindow::equatesClear() {
     m_equateFiles.clear();
+    m_equatePrograms.clear();
     equatesRefresh();
 }
 
@@ -2419,9 +2420,18 @@ void MainWindow::equatesRefresh() {
     disasm.map.clear();
     disasm.reverse.clear();
     markDisasmGotoCompletionsDirty();
+    for (const auto &program : std::as_const(m_equatePrograms)) {
+        const auto files = DebugSymbols::companions(program);
+        if ((files.obj.isEmpty() || !equatesAddFile(files.obj)) && !files.map.isEmpty()) {
+            equatesAddFile(files.map);
+        }
+        if (!files.inc.isEmpty()) equatesAddFile(files.inc);
+        if (!files.lab.isEmpty()) equatesAddFile(files.lab);
+    }
+    // Keep successful manual imports last so they take precedence on every transfer.
     const auto files = m_equateFiles;
     for (const QString &file : files) {
-        equatesAddFile(file);
+        if (!equatesAddFile(file, true)) m_equateFiles.removeAll(file);
     }
     updateLabels();
     disasmUpdate();
@@ -2447,30 +2457,31 @@ void MainWindow::equatesAddDialog() {
     m_dir = dialog.directory();
 }
 
-void MainWindow::equatesAddFile(const QString &fileName) {
+bool MainWindow::equatesAddFile(const QString &fileName, bool manual) {
     QString error;
     const auto symbols = DebugSymbols::readFile(fileName, error);
-    if (!error.isEmpty()) {
-        m_equateFiles.removeAll(fileName);
-        console(QStringLiteral("[CEmu] Could not load symbols from %1: %2\n").arg(fileName, error), EmuThread::ConsoleErr);
-        return;
-    }
+    bool loaded = false;
     for (const auto &symbol : symbols) {
-        if (!symbol.name.isEmpty() && symbol.address < 0x1000000) {
+        if (!symbol.name.isEmpty() && symbol.address >= 0x80 && symbol.address < 0x1000000) {
             equatesAddEquate(symbol.name, symbol.address);
+            loaded = true;
         }
     }
 
-    console(QStringLiteral("[CEmu] Loaded equate file: ") + fileName + QStringLiteral("\n"));
+    if (loaded) {
+        console(QStringLiteral("[CEmu] Loaded equate file: ") + fileName + QStringLiteral("\n"));
+    } else if (manual) {
+        if (error.isEmpty()) error = QStringLiteral("no usable symbols in $000080–$FFFFFF");
+        console(QStringLiteral("[CEmu] Removed %1 from the manual equate list: %2\n").arg(fileName, error),
+                EmuThread::ConsoleErr);
+    } else if (!error.isEmpty()) {
+        console(QStringLiteral("[CEmu] Could not load symbols from %1: %2\n").arg(fileName, error), EmuThread::ConsoleErr);
+    }
 
-    disasmUpdate();
-    updateLabels();
+    return loaded;
 }
 
 void MainWindow::equatesAddEquate(const QString &name, uint32_t address) {
-    if (address < 0x80) {
-        return;
-    }
     if (!equatesAddEquateInternal(name, address)) {
         return;
     }

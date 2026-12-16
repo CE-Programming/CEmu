@@ -5,8 +5,21 @@ keep `DEMO.8xp`, `DEMO.obj` and `DEMO.map` together in the output directory.
 Use files from the same build. The debugger uses the linked addresses, so
 they must match where the program runs on the calculator.
 
+1. In **Disassembly**, enable **Equates → Autoload**.
+2. Send `DEMO.8xp` to CEmu. Only the calculator program is transferred.
+3. Use **Goto** to find a function such as `_main`. Set a breakpoint there
+   and launch the program on the calculator.
+
+After a successful program transfer, CEmu looks beside each `.8xp` for files
+with the same base name, ignoring case. It prefers the linked ELF32 `.obj`,
+falls back to the GNU linker `.map` if no symbols could be loaded, and also
+reads matching `.inc` and `.lab` files. The next program transfer with Autoload
+enabled replaces these automatic symbols.
+
 Use **Equates → Load…** to add files manually, including shared equates or
-older assembler maps.
+older assembler maps. Manual files take precedence and remain in the debugger
+configuration. **Refresh** rereads the files after a rebuild. **Clear Equates**
+removes both manual and automatic symbols.
 
 A stripped file may have no
 symbol table. Intermediate relocatable object files lack final addresses.

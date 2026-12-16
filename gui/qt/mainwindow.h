@@ -491,7 +491,7 @@ private:
     // equates
     void setDebugAutoEquates(bool enable) const;
     void equatesAddDialog();
-    void equatesAddFile(const QString &file);
+    bool equatesAddFile(const QString &file, bool manual = false);
     void equatesAddEquate(const QString &name, uint32_t addr);
     static bool equatesAddEquateInternal(const QString &name, uint32_t addr);
     void equatesClear();
@@ -775,6 +775,7 @@ private:
 
     QDir m_dir;
     QStringList m_equateFiles;
+    QStringList m_equatePrograms; // Last program transfer, never persisted.
     VarTableModel *m_varTableModel;
     VarTableSortFilterModel *m_varTableSortFilterModel;
     std::function<void(bool)> m_recvAction;

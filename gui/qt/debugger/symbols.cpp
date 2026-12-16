@@ -1,5 +1,6 @@
 #include "symbols.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -166,6 +167,22 @@ static QList<Symbol> readText(QTextStream &in) {
         }
     } while (in.readLineInto(&line));
     return result;
+}
+
+ProgramFiles companions(const QString &program) {
+    const QFileInfo file(program);
+    const auto base = file.completeBaseName();
+    ProgramFiles files;
+    const auto entries = file.dir().entryInfoList(QDir::Files | QDir::Readable, QDir::Name);
+    for (const QFileInfo &entry : entries) {
+        if (entry.completeBaseName().compare(base, Qt::CaseInsensitive) != 0) continue;
+        const auto suffix = entry.suffix().toLower();
+        if (suffix == QStringLiteral("obj")) files.obj = entry.absoluteFilePath();
+        if (suffix == QStringLiteral("map")) files.map = entry.absoluteFilePath();
+        if (suffix == QStringLiteral("inc")) files.inc = entry.absoluteFilePath();
+        if (suffix == QStringLiteral("lab")) files.lab = entry.absoluteFilePath();
+    }
+    return files;
 }
 
 QList<Symbol> readFile(const QString &path, QString &error) {

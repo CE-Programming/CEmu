@@ -98,4 +98,12 @@ int main() {
     symbols = read("one .equ 1234h\ntwo := $abcd ; comment\naddr_D01234\tthree\n", "test.inc");
     CHECK(symbols.size() == 3 && symbols[0].address == 0x1234 && symbols[1].address == 0xabcd);
     CHECK(symbols[2].name == "three" && symbols[2].address == 0xd01234);
+
+    read("other = $1234", "other.lab");
+    read("label = $1234", "TEST.LAB");
+    auto files = DebugSymbols::companions(dir.filePath("test.8xp"));
+    CHECK(files.obj == dir.filePath("test.obj") && files.map == dir.filePath("test.map"));
+    CHECK(files.lab == dir.filePath("TEST.LAB") && files.inc == dir.filePath("test.inc"));
+    files = DebugSymbols::companions(dir.filePath("test.v2.8xp"));
+    CHECK(files.obj.isEmpty() && files.lab.isEmpty() && files.inc.isEmpty() && files.map.isEmpty());
 }

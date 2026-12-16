@@ -11,7 +11,6 @@
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QDir>
-#include <QtCore/QDirIterator>
 #include <QtCore/QTemporaryDir>
 
 #include "../../core/emu.h"
@@ -41,7 +40,7 @@ public slots:
 
 signals:
     void send(const QStringList &names, int location);
-    void loadEquateFile(const QString &path);
+    void loadProgramSymbols(const QStringList &programs);
     void cancelTransfer();
     void sendFinished();
     void sendCompleted(bool success);
@@ -50,7 +49,6 @@ signals:
 private:
     bool sendFiles(const QStringList &fileNames, int location, bool addToRecent, bool removeAfterSend);
     void removeTemporaryFiles();
-    void checkDirForEquateFiles(QString &dirPath);
     QStringList getValidFilesFromArchive(const QString &archivePath) const;
 
     enum {
@@ -66,7 +64,7 @@ private:
     QTableWidget *m_table;
     QIcon m_iconSend;
     QIcon m_iconCheck, m_iconCheckGray;
-    QStringList m_dirs;
+    QStringList m_pendingPrograms;
     QStringList m_temporaryFiles;
     bool m_sendEquates = false;
 };

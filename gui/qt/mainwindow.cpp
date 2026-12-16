@@ -551,7 +551,11 @@ MainWindow::MainWindow(CEmuOpts &cliOpts, QWidget *p) : QMainWindow(p), ui(new U
     connect(sendingHandler, &SendingHandler::send, &emu, &EmuThread::send, Qt::QueuedConnection);
     connect(sendingHandler, &SendingHandler::cancelTransfer, &emu, &EmuThread::cancelTransfer, Qt::QueuedConnection);
     connect(&emu, &EmuThread::linkProgress, sendingHandler, &SendingHandler::linkProgress, Qt::QueuedConnection);
-    connect(sendingHandler, &SendingHandler::loadEquateFile, this, &MainWindow::equatesAddFile);
+    connect(sendingHandler, &SendingHandler::loadProgramSymbols, this, [this](const QStringList &programs) {
+        m_equatePrograms = programs;
+        m_equatePrograms.removeDuplicates();
+        equatesRefresh();
+    });
     connect(sendingHandler, &SendingHandler::sendFinished, this, [this] { if (guiReceive) { varShow(); } });
     connect(sendingHandler, &SendingHandler::send, this, [this](const QStringList &files, int location) {
         m_luaTransferFiles = files;
@@ -2065,10 +2069,10 @@ void MainWindow::ramImport() {
 void MainWindow::dropEvent(QDropEvent *e) {
     if (m_isSendingRom) {
         setRom(m_dragRom);
+        equatesRefresh();
     } else {
         sendingHandler->dropOccured(e, LINK_FILE);
     }
-    equatesRefresh();
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *e) {
@@ -2677,7 +2681,6 @@ void MainWindow::varSelect() {
     QStringList fileNames = varDialog(QFileDialog::AcceptOpen, tr("TI Variable (*.8xp *.8xv *.8xl *.8xn *.8xm *.8xy *.8xg *.8xs *.8xd *.8xw *.8xc *.8xl *.8xz *.8xt *.8ca *.8cg *.8ci *.8ek *.8yu *.8eu *.8pu *.b84 *.b83);;All Files (*.*)"), Q_NULLPTR);
 
     sendingHandler->sendFiles(fileNames, LINK_FILE);
-    equatesRefresh();
 }
 
 QStringList MainWindow::varDialog(QFileDialog::AcceptMode mode, const QString &name_filter, const QString &defaultSuffix) {
@@ -3126,7 +3129,6 @@ void MainWindow::autotesterRun() {
     }
 
     sendingHandler->sendFiles(filesList, LINK_FILE);
-    equatesRefresh();
     while (guiSend) {
         guiDelay(10);
     }
