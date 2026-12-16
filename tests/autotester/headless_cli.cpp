@@ -665,17 +665,18 @@ int main(int argc, char **argv)
     }
 
 #ifdef DEBUG_SUPPORT
-    cemucore::debug_init();
+    struct debugger_lifetime_t {
+        debugger_lifetime_t() { cemucore::debug_init(); }
+        ~debugger_lifetime_t() { cemucore::debug_free(); }
+    } debugger_lifetime;
     cemucore::debug_flag(DBG_SOFT_COMMANDS, true);
 #endif
+
     const cemucore::emu_data_t type = options.image.empty()
         ? cemucore::EMU_DATA_ROM : cemucore::EMU_DATA_IMAGE;
     const std::string& path = options.image.empty() ? options.rom : options.image;
     if (cemucore::emu_load(type, path.c_str()) != cemucore::EMU_STATE_VALID) {
         std::cerr << "Failed to load " << path << '\n';
-#ifdef DEBUG_SUPPORT
-        cemucore::debug_free();
-#endif
         return EXIT_FAILURE;
     }
     if (!options.arm_rom.empty() && !cemucore::coproc_load(options.arm_rom.c_str())) {
@@ -686,9 +687,6 @@ int main(int argc, char **argv)
         std::cerr << "Failed to set run rate\n";
         cemucore::emu_exit();
         cemucore::asic_free();
-#ifdef DEBUG_SUPPORT
-        cemucore::debug_free();
-#endif
         return EXIT_FAILURE;
     }
 
@@ -713,8 +711,5 @@ int main(int argc, char **argv)
     }
     cemucore::emu_exit();
     cemucore::asic_free();
-#ifdef DEBUG_SUPPORT
-    cemucore::debug_free();
-#endif
     return trace_ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
