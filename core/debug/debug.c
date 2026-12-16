@@ -524,7 +524,11 @@ void debug_inst_start(void) {
     uint32_t pc = cpu.registers.PC;
     debug.addr[pc] |= DBG_INST_START_MARKER;
     if (unlikely(debug.step)) {
-        if (!(debug.addr[pc] & DBG_MASK_EXEC) && pc != debug.tempExec) {
+        int flags = debug.addr[pc];
+        if (debug_get_flags() & DBG_IGNORE) {
+            flags &= ~DBG_MASK_EXEC;
+        }
+        if (!(flags & DBG_MASK_EXEC) && pc != debug.tempExec) {
             debug.step = debug.stepOver = false;
             debug_open(DBG_STEP, cpu.registers.PC);
         }
