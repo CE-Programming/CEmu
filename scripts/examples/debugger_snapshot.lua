@@ -18,4 +18,9 @@ for index = 1, math.min(#equates, 10) do
 end
 
 local instruction = dbg.disasmPC()
+if instruction.functionName then
+    print(string.format("current function: %s (start $%06X, %d B), PC offset +$%X",
+                        instruction.functionName, instruction.functionAddress,
+                        instruction.functionSize, instruction.functionOffset))
+end
 print(string.format("next instruction: %06X  %s", instruction.address, instruction.text))

@@ -14,8 +14,8 @@ This directory is the versioned, shareable home for CEmu Lua scripts. The exampl
 
 ## Inspection and advanced examples
 
-- `disassembly_walk.lua`: decode instructions starting at the current PC.
-- `debugger_snapshot.lua`: report registers, debugger configuration, equates, and the next instruction.
+- `disassembly_walk.lua`: decode instructions from the current PC and show function names, offsets, and sizes when known.
+- `debugger_snapshot.lua`: report registers, debugger configuration, equates, the current function when known, and the next instruction.
 - `peripheral_inspector.lua`: summarize every core peripheral range and the LCD state.
 - `coprocessor_inspector.lua`: report the Python ARM bootloader and synchronized Cortex-M0+ state.
 - `lcd_diagnostics.lua`: report detailed PL111, ST7789, gamma, timing, and backlight state.
@@ -23,7 +23,7 @@ This directory is the versioned, shareable home for CEmu Lua scripts. The exampl
 - `filtered_events.lua`: install a filtered, one-shot keypad event handler.
 - `virtual_time.lua`: schedule cancellable one-shot and repeating callbacks in emulated time.
 - `lifecycle_cleanup.lua`: own event/timer resources and release them explicitly or on state teardown.
-- `transfer_monitor.lua`: report transfer status and events without starting a transfer.
+- `transfer_monitor.lua`: monitor transfers and look up `_main` after a successful program transfer. Enable **Equates → Autoload** to load [matching debug files](../docs/ez80-symbols.md).
 - `conditional_breakpoint.lua`: stop at a breakpoint only when a Lua condition matches.
 - `memory_watchpoint.lua`: log writes to a RAM range; run it again to remove the hook.
 - `register_watch.lua`: mirror a CPU Register Watch row with a removable callback.
