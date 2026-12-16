@@ -23,12 +23,12 @@
 #include "../../core/sha256.h"
 #include "../../core/schedule.h"
 #include "gotodialog.h"
+#include "debugger/symbols.h"
 
 #include <QtWidgets/QToolTip>
 #include <QtCore/QFileInfo>
 #include <QtCore/QHash>
 #include <QtCore/QStringList>
-#include <QtCore/QRegularExpression>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QInputDialog>
@@ -242,12 +242,7 @@ error:
     // add all the equate files and load them in
     m_equateFiles = info.value(QStringLiteral("equates/files")).toStringList();
 
-    disasm.map.clear();
-    disasm.reverse.clear();
-    markDisasmGotoCompletionsDirty();
-    for (QString &equFile : m_equateFiles) {
-        equatesAddFile(equFile);
-    }
+    equatesRefresh();
 
     for (unsigned id = 0; id < kRegIdToName.size(); ++id) {
         const QString keyBase = QStringLiteral("regwatch/") + QString(kRegIdToName[id]);
@@ -2382,9 +2377,7 @@ void MainWindow::stackScroll(int value) {
 
 void MainWindow::equatesClear() {
     m_equateFiles.clear();
-    disasm.map.clear();
-    disasm.reverse.clear();
-    disasmUpdate();
+    equatesRefresh();
 }
 
 void MainWindow::updateLabels() {
@@ -2426,7 +2419,8 @@ void MainWindow::equatesRefresh() {
     disasm.map.clear();
     disasm.reverse.clear();
     markDisasmGotoCompletionsDirty();
-    for (QString &file : m_equateFiles) {
+    const auto files = m_equateFiles;
+    for (const QString &file : files) {
         equatesAddFile(file);
     }
     updateLabels();
@@ -2441,73 +2435,30 @@ void MainWindow::equatesAddDialog() {
     dialog.setDirectory(m_dir);
 
     QStringList extFilters;
-    extFilters << tr("Equate files (*.inc *.lab *.map)")
+    extFilters << tr("Equate files (*.inc *.lab *.map *.obj)")
                << tr("All Files (*.*)");
     dialog.setNameFilters(extFilters);
 
     if (dialog.exec()) {
         m_equateFiles.append(dialog.selectedFiles());
+        m_equateFiles.removeDuplicates();
         equatesRefresh();
     }
     m_dir = dialog.directory();
 }
 
 void MainWindow::equatesAddFile(const QString &fileName) {
-    QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    QString error;
+    const auto symbols = DebugSymbols::readFile(fileName, error);
+    if (!error.isEmpty()) {
         m_equateFiles.removeAll(fileName);
-        console(QStringLiteral("[CEmu] Debugger couldn't open this equate file (removed): ") + fileName + "\n", EmuThread::ConsoleErr);
+        console(QStringLiteral("[CEmu] Could not load symbols from %1: %2\n").arg(fileName, error), EmuThread::ConsoleErr);
         return;
     }
-
-    QTextStream in(&file);
-    QString line;
-    if (in.readLineInto(&line) && (line.startsWith(QStringLiteral("Segment")) || line.startsWith(QStringLiteral("Section")))) {
-        while ((in.readLineInto(&line) && !line.startsWith(QStringLiteral("Label"))));
-        if (!in.readLineInto(&line)) {
-            return;
+    for (const auto &symbol : symbols) {
+        if (!symbol.name.isEmpty() && symbol.address < 0x1000000) {
+            equatesAddEquate(symbol.name, symbol.address);
         }
-        while (in.readLineInto(&line) && !line.isEmpty()) {
-            QStringList split = line.split('=', Qt::SkipEmptyParts);
-            equatesAddEquate(split.at(0).simplified(), hex2int(split.at(1).simplified()));
-        }
-    } else {
-        QRegularExpression equatesRegexp(QStringLiteral("^\\h*\\??\\h*([.A-Z_a-z][.\\w]*)\\h*(?::?=|\\h\\.?equ(?!\\d))\\h*([%@$]\\S+|\\d\\S*[boh]?)\\h*(?:;.*)?$"),
-                                         QRegularExpression::CaseInsensitiveOption);
-        QRegularExpression typedEquatesRegexp(QStringLiteral("^(.*)_([0-9A-F]{6})\t(.*)$"));
-        do {
-            QRegularExpressionMatch matches = equatesRegexp.match(line);
-            if (matches.hasMatch()) {
-                QString addrStr = matches.captured(2);
-                int base = 10;
-                if (addrStr.startsWith('%')) {
-                    addrStr.remove(0, 1);
-                    base = 2;
-                } else if (addrStr.startsWith('@')) {
-                    addrStr.remove(0, 1);
-                    base = 8;
-                } else if (addrStr.startsWith('$')) {
-                    addrStr.remove(0, 1);
-                    base = 16;
-                } else if (addrStr.endsWith('b', Qt::CaseInsensitive)) {
-                    addrStr.chop(1);
-                    base = 2;
-                } else if (addrStr.endsWith('o', Qt::CaseInsensitive)) {
-                    addrStr.chop(1);
-                    base = 8;
-                } else if (addrStr.endsWith('h', Qt::CaseInsensitive)) {
-                    addrStr.chop(1);
-                    base = 16;
-                }
-                equatesAddEquate(matches.captured(1), addrStr.toUInt(Q_NULLPTR, base));
-                continue;
-            }
-            matches = typedEquatesRegexp.match(line);
-            if (matches.hasMatch()) {
-                equatesAddEquate(matches.captured(3), matches.captured(2).toUInt(Q_NULLPTR, 16));
-                continue;
-            }
-        } while (in.readLineInto(&line));
     }
 
     console(QStringLiteral("[CEmu] Loaded equate file: ") + fileName + QStringLiteral("\n"));

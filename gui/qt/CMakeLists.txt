@@ -123,6 +123,7 @@ set(CEmu_Sources
     datawidget.cpp datawidget.h
     debugger.cpp
     debugger/disasm.cpp debugger/disasm.h
+    debugger/symbols.cpp debugger/symbols.h
     debugger/hexwidget.cpp debugger/hexwidget.h
     debugger/visualizerdisplaywidget.cpp debugger/visualizerdisplaywidget.h
     dockwidget.cpp dockwidget.h
