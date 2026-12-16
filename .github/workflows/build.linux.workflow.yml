@@ -46,9 +46,6 @@ jobs:
   build:
     name: "Build: ${{ matrix.os }} - ${{ matrix.archvariant }}"
     runs-on: ${{ matrix.os }}
-    env:
-      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
-      SCCACHE_GHA_ENABLED: "true"
     strategy:
       fail-fast: false
       matrix:
@@ -83,35 +80,11 @@ jobs:
     - name: Install latest CMake
       uses: lukka/get-cmake@628dd514bed37cb0a609e84a6186cbbaa2fc0140 # latest as of 2025-10-04
 
-    - name: Cache CPM sources
-      uses: actions/cache@v6
-      with:
-        path: ${{ env.CPM_SOURCE_CACHE }}
-        key: ${{ runner.os }}-${{ matrix.archvariant }}-cpm-${{ hashFiles('gui/qt/cmake/**') }}
-        restore-keys: |
-          ${{ runner.os }}-${{ matrix.archvariant }}-cpm-
-
-    - name: Cache built Qt
-      uses: actions/cache@v6
-      with:
-        path: ${{ github.workspace }}/gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/_deps
-        key: ${{ runner.os }}-${{ matrix.archvariant }}-qt-${{ hashFiles('gui/qt/CMakeLists.txt', 'gui/qt/CMakePresets.json', 'gui/qt/cmake/**') }}
-        # The Qt install prefix validates its own toolchain/configuration hash.
-        restore-keys: |
-          ${{ runner.os }}-${{ matrix.archvariant }}-qt-
-
-    - name: Start sccache
-      uses: mozilla-actions/sccache-action@v0.0.11
-
-    - name: Configure CEmu ${{ matrix.config }}
-      working-directory: gui/qt
-      shell: bash
-      run: cmake --preset "Linux-${{ matrix.archvariant }}" "-DSHORT_VERSION=v3.0" "-DCMAKE_C_COMPILER_LAUNCHER=sccache" "-DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
-
     - name: Build CEmu ${{ matrix.config }}
-      working-directory: gui/qt
-      shell: bash
-      run: cmake --build --preset "Linux-${{ matrix.archvariant }}-${{ matrix.config }}" --parallel
+      uses: ./.github/actions/build-cemu
+      with:
+        preset: Linux-${{ matrix.archvariant }}
+        config: ${{ matrix.config }}
 
     - name: Upload binary as artifact
       uses: actions/upload-artifact@v7

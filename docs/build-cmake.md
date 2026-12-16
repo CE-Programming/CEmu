@@ -138,10 +138,21 @@ variable. Presets may also set individual providers explicitly.
 ## Caching, installation, and dependency updates
 
 Set `CPM_SOURCE_CACHE` in the environment or as a CMake cache variable to
-share downloaded sources between build directories. The CI workflows cache
-these sources plus the installed Qt sub-build. Changes to compiler,
-architecture, deployment target, Qt options, or linkage select a new Qt
-prefix. A failed Qt configure/build does not leave a successful install stamp.
+share downloaded sources between build directories. A matching Qt install
+skips both the Qt source download and the build. Changes to the Qt archive,
+compiler version, architecture, deployment target, Qt options, or linkage
+select a new install directory.
+
+The desktop workflows use `.github/actions/build-cemu`. A short CMake configure
+reports the Qt key and install directory for the selected preset. Actions
+restores only that directory and saves a new install as soon as configure
+succeeds. Look for `Reusing Qt` or `Bootstrapping Qt` in the configure log.
+The first run on a branch without access to a matching cache builds Qt.
+
+CI caches the other CPM sources separately. It also keeps a 64 MiB sccache
+directory per preset and configuration, restored from the latest matching
+snapshot and saved under the commit SHA. Qt compilation bypasses sccache
+in CI because Actions already caches the installed libraries.
 
 ```sh
 cmake --install gui/qt/CEmu.build/local --prefix /path/to/stage

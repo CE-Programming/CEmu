@@ -55,14 +55,8 @@ function(cemu_add_qt)
         message(FATAL_ERROR "CEMU_QT_PROVIDER must be cpm or system")
     endif()
 
-    CPMAddPackage(
-        NAME qtbase
-        VERSION 6.12.1
-        URL "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz;https://download.qt.io/archive/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz"
-        URL_HASH SHA256=cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53
-        DOWNLOAD_ONLY YES
-    )
-
+    set(qt_version 6.12.1)
+    set(qt_sha256 cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53)
     set(qt_args
         -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_BUILD_BENCHMARKS=OFF
         -DQT_USE_DEFAULT_CMAKE_OPTIMIZATION_FLAGS=ON
@@ -87,6 +81,7 @@ function(cemu_add_qt)
 
     # Include all toolchain inputs in the prefix name; a stale install must not
     # mask changes of architecture, linkage, compiler or deployment target.
+    option(CEMU_QT_USE_COMPILER_LAUNCHER "Forward compiler launchers to the Qt build" ON)
     set(toolchain_args)
     foreach(variable IN ITEMS
         CMAKE_C_COMPILER CMAKE_CXX_COMPILER CMAKE_TOOLCHAIN_FILE
@@ -94,17 +89,44 @@ function(cemu_add_qt)
         CMAKE_OSX_ARCHITECTURES CMAKE_OSX_DEPLOYMENT_TARGET CMAKE_OSX_SYSROOT
         CMAKE_MSVC_RUNTIME_LIBRARY
     )
+        if(NOT CEMU_QT_USE_COMPILER_LAUNCHER AND variable MATCHES "_LAUNCHER$")
+            continue()
+        endif()
         if(DEFINED ${variable} AND NOT "${${variable}}" STREQUAL "")
             string(REPLACE ";" "\\;" value "${${variable}}")
             list(APPEND toolchain_args "-D${variable}=${value}")
         endif()
     endforeach()
-    string(SHA256 qt_key "6.12.1;${qtbase_SOURCE_DIR};${toolchain_args};${qt_args};${BUILD_SHARED_LIBS};${CEMU_QT_BUILD_TYPE};${CMAKE_GENERATOR};${CMAKE_GENERATOR_PLATFORM};${CMAKE_GENERATOR_TOOLSET}")
+    # Identify the archive independently of its extraction path. Include compiler
+    # versions because runner updates can replace a compiler at the same path.
+    if(CMAKE_TOOLCHAIN_FILE)
+        file(SHA256 "${CMAKE_TOOLCHAIN_FILE}" toolchain_hash)
+    endif()
+    string(CONCAT qt_inputs
+        "${qt_version};${qt_sha256};${CPM_qtbase_SOURCE};$ENV{CPM_qtbase_SOURCE};${FETCHCONTENT_SOURCE_DIR_QTBASE};"
+        "${CMAKE_SYSTEM_NAME};${CMAKE_SYSTEM_PROCESSOR};${CMAKE_CXX_COMPILER_ARCHITECTURE_ID};"
+        "${CMAKE_C_COMPILER_ID};${CMAKE_C_COMPILER_VERSION};${CMAKE_CXX_COMPILER_ID};${CMAKE_CXX_COMPILER_VERSION};"
+        "${CMAKE_GENERATOR};${CMAKE_GENERATOR_PLATFORM};${CMAKE_GENERATOR_TOOLSET};$ENV{WindowsSDKVersion};"
+        "${toolchain_hash};${toolchain_args};${qt_args};${BUILD_SHARED_LIBS};${CEMU_QT_BUILD_TYPE}")
+    string(SHA256 qt_key "${qt_inputs}")
     string(SUBSTRING "${qt_key}" 0 16 qt_key)
     set(qt_prefix "${CMAKE_BINARY_DIR}/_deps/qt-${qt_key}")
-    set(qt_build "${CMAKE_BINARY_DIR}/_deps/qt-build-${qt_key}")
+    if(CEMU_QT_CACHE_INFO)
+        file(APPEND "${CEMU_QT_CACHE_INFO}" "key=${qt_key}\nprefix=${qt_prefix}\n")
+        return()
+    endif()
 
-    if(NOT EXISTS "${qt_prefix}/.cemu-qt-installed")
+    if(EXISTS "${qt_prefix}/.cemu-qt-installed" AND EXISTS "${qt_prefix}/lib/cmake/Qt6/Qt6Config.cmake")
+        message(STATUS "Reusing Qt ${qt_version} from ${qt_prefix}")
+    else()
+        set(qt_build "${CMAKE_BINARY_DIR}/_deps/qt-build-${qt_key}")
+        set(qt_archive "qt/6.12/${qt_version}/submodules/qtbase-everywhere-src-${qt_version}.tar.xz")
+        CPMAddPackage(
+            NAME qtbase VERSION ${qt_version}
+            URL "https://download.qt.io/official_releases/${qt_archive};https://download.qt.io/archive/${qt_archive}"
+            URL_HASH SHA256=${qt_sha256}
+            DOWNLOAD_ONLY YES
+        )
         set(generator_args -G "${CMAKE_GENERATOR}")
         if(CMAKE_GENERATOR_PLATFORM)
             list(APPEND generator_args -A "${CMAKE_GENERATOR_PLATFORM}")
@@ -112,7 +134,7 @@ function(cemu_add_qt)
         if(CMAKE_GENERATOR_TOOLSET)
             list(APPEND generator_args -T "${CMAKE_GENERATOR_TOOLSET}")
         endif()
-        message(STATUS "Bootstrapping Qt 6.12.1 into ${qt_prefix}")
+        message(STATUS "Bootstrapping Qt ${qt_version} into ${qt_prefix}")
         execute_process(
             COMMAND "${CMAKE_COMMAND}" -S "${qtbase_SOURCE_DIR}" -B "${qt_build}"
                 ${generator_args} ${toolchain_args} ${qt_args}
@@ -387,6 +409,3 @@ function(cemu_add_dependencies)
         cemu_add_capstone()
     endif()
 endfunction()
-
-cemu_add_dependencies()
-cemu_add_qt()

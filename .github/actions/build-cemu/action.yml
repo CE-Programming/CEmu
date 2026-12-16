@@ -1,0 +1,73 @@
+name: Build CEmu
+description: Configure and build a desktop preset with cached dependencies
+inputs:
+  preset:
+    description: CMake configure preset
+    required: true
+  config:
+    description: CMake build configuration
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Identify Qt install for this toolchain
+      id: qt
+      env:
+        CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+      working-directory: gui/qt
+      shell: pwsh
+      run: >-
+        cmake --preset "${{ inputs.preset }}"
+        "-DCEMU_QT_CACHE_INFO=$env:GITHUB_OUTPUT"
+        -DCEMU_QT_USE_COMPILER_LAUNCHER=OFF
+
+    - name: Restore installed Qt
+      id: restore-qt
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.qt.outputs.prefix }}
+        key: qt-${{ inputs.preset }}-${{ steps.qt.outputs.key }}
+
+    - name: Cache auxiliary CPM sources
+      uses: actions/cache@v6
+      with:
+        path: |
+          .cpm-cache/*
+          !.cpm-cache/qtbase
+        key: cpm-${{ runner.os }}-${{ hashFiles('gui/qt/cmake/**') }}
+
+    - name: Set up sccache
+      uses: mozilla-actions/sccache-action@v0.0.11
+
+    - name: Configure CEmu
+      working-directory: gui/qt
+      shell: pwsh
+      run: >-
+        cmake --preset "${{ inputs.preset }}" -DSHORT_VERSION=v3.0
+        -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+
+    # Save immediately so a later build, signing or packaging failure cannot lose Qt.
+    - name: Save installed Qt
+      if: steps.restore-qt.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.qt.outputs.prefix }}
+        key: ${{ steps.restore-qt.outputs.cache-primary-key }}
+
+    # Use one bounded disk archive instead of one Actions cache request per object.
+    - name: Cache compiler outputs
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/cemu-sccache
+        key: sccache-${{ inputs.preset }}-${{ inputs.config }}-${{ github.sha }}
+        restore-keys: |
+          sccache-${{ inputs.preset }}-${{ inputs.config }}-
+
+    - name: Build CEmu
+      working-directory: gui/qt
+      shell: pwsh
+      env:
+        SCCACHE_DIR: ${{ runner.temp }}/cemu-sccache
+        SCCACHE_CACHE_SIZE: 64M
+      run: cmake --build --preset "${{ inputs.preset }}-${{ inputs.config }}" --parallel

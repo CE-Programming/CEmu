@@ -42,6 +42,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(GNUInstallDirs)
 include(cmake/CEmuDependencies.cmake)
+cemu_add_qt()
+# CI queries the exact install prefix before restoring it, without fetching sources.
+if(CEMU_QT_CACHE_INFO)
+    unset(CEMU_QT_CACHE_INFO CACHE)
+    return()
+endif()
+cemu_add_dependencies()
 
 find_package(QT NAMES Qt6 REQUIRED COMPONENTS Core)
 find_package(Qt6 REQUIRED COMPONENTS Gui Network Widgets)
