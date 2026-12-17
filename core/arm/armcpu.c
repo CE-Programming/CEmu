@@ -21,12 +21,12 @@ static uint32_t sign_extend(uint32_t value, unsigned int bits) {
 # define __has_builtin(builtin) 0
 #endif
 
-#if defined(__aarch64__)
-# define DEBUG_BREAK __builtin_trap()
-#elif defined(_MSC_VER)
+#if defined(_MSC_VER)
 # define DEBUG_BREAK __debugbreak()
-#else
+#elif defined(__i386__) || defined(__x86_64__)
 # define DEBUG_BREAK asm("int3")
+#else
+# define DEBUG_BREAK __builtin_trap()
 #endif
 
 #if (defined(__GNUC__) || defined(__clang__))
