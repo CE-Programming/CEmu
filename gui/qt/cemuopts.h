@@ -4,7 +4,7 @@
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 #ifdef COPROC_DEBUG_SUPPORT
-# include <QtCore/QtTypes>
+# include <QtCore/QtGlobal>
 #endif
 
 struct CEmuOpts {

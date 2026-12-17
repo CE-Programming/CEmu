@@ -1336,6 +1336,7 @@ void MainWindow::translateExtras(int init) {
 }
 
 void MainWindow::applyThemeFromPreference() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     Qt::ColorScheme scheme = Qt::ColorScheme::Unknown;
     bool explicitScheme = false;
     switch (m_themePreference) {
@@ -1376,8 +1377,11 @@ void MainWindow::applyThemeFromPreference() {
     }
 #endif
 
-    const bool dark = (qApp->styleHints()->colorScheme() == Qt::ColorScheme::Dark);
-    darkModeSwitch(dark);
+#else
+    // Older Qt versions can report the system theme but cannot override it.
+    ui->comboTheme->setEnabled(false);
+#endif
+    darkModeSwitch(isSystemInDarkMode());
 }
 
 void MainWindow::darkModeSwitch(bool darkMode) {
@@ -1408,8 +1412,7 @@ void MainWindow::changeEvent(QEvent* event) {
     if (eventType == QEvent::ThemeChange ||
         eventType == QEvent::ApplicationPaletteChange ||
         eventType == QEvent::PaletteChange) {
-        const bool dark = (qApp->styleHints()->colorScheme() == Qt::ColorScheme::Dark);
-        darkModeSwitch(dark);
+        darkModeSwitch(isSystemInDarkMode());
     }
 }
 
