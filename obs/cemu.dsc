@@ -1,7 +1,7 @@
 Format: 3.0 (quilt)
 Source: cemu
 Binary: cemu
-Version: 3.0-0
+Version: 3.0-0.1
 Architecture: any
 Maintainer: Adrien Bertrand <bertrand.adrien@gmail.com>
 Homepage: https://github.com/CE-Programming/CEmu

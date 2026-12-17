@@ -9,7 +9,7 @@ CEMU_SOURCE_DIR := $(if $(wildcard gui/qt/CMakeLists.txt),.,CEmu-3.0)
 override_dh_auto_configure:
 	dh_auto_configure -- \
 		-DCEMU_DEPENDENCY_PROVIDER=system -DBUILD_SHARED_LIBS=ON \
-		-DCEMU_DEPLOY_RUNTIME=OFF -DCEMU_EXECUTABLE_NAME=cemu \
+		-DCEMU_DEPLOY_RUNTIME=OFF -DCMAKE_SKIP_INSTALL_RPATH=ON -DCEMU_EXECUTABLE_NAME=cemu \
 		-DSHORT_VERSION=v3.0
 
 # The Qt CMake project does not define a test target.

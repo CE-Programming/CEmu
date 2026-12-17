@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Thu Dec 17 19:12:00 UTC 2026 - bertrand.adrien@gmail.com
+
+- Support older Qt 6 releases and non-x86 Linux hosts.
+- Package icon directories, omit runtime search paths, and select GCC 13
+  on Leap 15 and the Lua 5.4 development headers on Fedora 45 or newer.
+
+-------------------------------------------------------------------
 Thu Nov 12 11:00:00 UTC 2026 - bertrand.adrien@gmail.com
 
 - Migrate 3.0 development builds to CMake, Qt 6 and Lua 5.4.

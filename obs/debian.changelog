@@ -1,3 +1,9 @@
+cemu (3.0-0.1) UNRELEASED; urgency=medium
+
+  * Support Qt 6.4 and non-x86 Linux hosts. Omit runtime search paths.
+
+ -- Adrien Bertrand <bertrand.adrien@gmail.com>  Thu, 17 Dec 2026 20:12:00 +0100
+
 cemu (3.0-0) UNRELEASED; urgency=medium
 
   * Migrate development builds to CMake, Qt 6 and Lua 5.4.

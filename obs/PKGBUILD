@@ -1,6 +1,6 @@
 pkgname=cemu
 pkgver=3.0
-pkgrel=0
+pkgrel=1
 pkgdesc='TI-84 Plus CE / TI-83 Premium CE emulator.'
 arch=('i686' 'x86_64' 'aarch64')
 url='https://github.com/CE-Programming/CEmu'
@@ -15,7 +15,7 @@ build() {
   cmake -S "${srcdir}/${_srcdir}/gui/qt" -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCEMU_DEPENDENCY_PROVIDER=system -DBUILD_SHARED_LIBS=ON \
-    -DCEMU_DEPLOY_RUNTIME=OFF -DCEMU_EXECUTABLE_NAME=cemu \
+    -DCEMU_DEPLOY_RUNTIME=OFF -DCMAKE_SKIP_INSTALL_RPATH=ON -DCEMU_EXECUTABLE_NAME=cemu \
     -DSHORT_VERSION="v${pkgver}"
   cmake --build build --parallel
 }

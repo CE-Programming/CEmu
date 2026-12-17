@@ -26,7 +26,11 @@ Group:          Amusements/Teaching/Other
 Url:            https://github.com/CE-Programming/CEmu
 Source:         CEmu-%{version}.tar.xz
 
+%if 0%{?suse_version} == 1500
+BuildRequires:  gcc13-c++
+%else
 BuildRequires:  gcc-c++
+%endif
 BuildRequires:  git
 BuildRequires:  cmake >= 3.24
 BuildRequires:  pkgconfig
@@ -43,10 +47,14 @@ BuildRequires:  ninja
 BuildRequires:  lua54-devel
 %else
 BuildRequires:  ninja-build
+%if 0%{?fedora} >= 45
+BuildRequires:  lua54-devel
+%else
 BuildRequires:  lua-devel >= 5.4
 BuildRequires:  lua-devel < 5.5
 %endif
-Requires:       hicolor-icon-theme
+%endif
+Requires:       hicolor-icon-theme >= 0.10
 Requires:       shared-mime-info
 
 %description
@@ -57,12 +65,15 @@ focused on developer features.
 %setup -q -n CEmu-%{version}
 
 %build
+%if 0%{?suse_version} == 1500
+export CC=gcc-13 CXX=g++-13
+%endif
 cmake -S gui/qt -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_C_FLAGS="%{optflags}" -DCMAKE_CXX_FLAGS="%{optflags}" \
     -DCMAKE_INSTALL_PREFIX=%{_prefix} -DCMAKE_INSTALL_LIBDIR=%{_lib} \
     -DCEMU_DEPENDENCY_PROVIDER=system -DBUILD_SHARED_LIBS=ON \
-    -DCEMU_DEPLOY_RUNTIME=OFF -DCEMU_EXECUTABLE_NAME=cemu \
+    -DCEMU_DEPLOY_RUNTIME=OFF -DCMAKE_SKIP_INSTALL_RPATH=ON -DCEMU_EXECUTABLE_NAME=cemu \
     -DSHORT_VERSION=v%{version}
 cmake --build build -- %{?_smp_mflags}
 
@@ -74,6 +85,6 @@ DESTDIR=%{buildroot} cmake --install build
 %{_bindir}/cemu
 %{_datadir}/applications/cemu.desktop
 %{_datadir}/mime/packages/cemu.xml
-%{_datadir}/icons/hicolor/*/apps/cemu.png
+%{_datadir}/icons/hicolor/
 
 %changelog
