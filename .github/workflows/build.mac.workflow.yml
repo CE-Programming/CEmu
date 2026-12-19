@@ -6,9 +6,9 @@ permissions:
 
 on:
   push:
-    branches: [ master, test-ci, feature/python, cpm ]
+    branches: [ master, test-ci ]
   pull_request:
-    branches: [ master, feature/python ]
+    branches: [ master ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
