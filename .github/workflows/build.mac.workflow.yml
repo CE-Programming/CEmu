@@ -7,6 +7,7 @@ permissions:
 on:
   push:
     branches: [ master, test-ci ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ master ]
 
@@ -56,8 +57,9 @@ jobs:
 
     - name: Move to temp folder
       run: |
-        mkdir -p /tmp/CEmu-nightly_mac_${{matrix.archname}}/
-        mv ${{ github.workspace }}/gui/qt/CEmu.build/cpm/Mac-${{ matrix.arch }}/${{ matrix.config }}/CEmu.app /tmp/CEmu-nightly_mac_${{matrix.archname}}/
+        mkdir -p "$RUNNER_TEMP/dmg"
+        mv "gui/qt/CEmu.build/cpm/Mac-${{ matrix.arch }}/${{ matrix.config }}/CEmu.app" "$RUNNER_TEMP/dmg/"
+        echo "DMG_NAME=CEmu-${CEMU_PACKAGE_VERSION}_mac_${{ matrix.archname }}" >> "$GITHUB_ENV"
 
     - name: "Codesign CEmu.app"
       env:
@@ -68,28 +70,30 @@ jobs:
           MACOS_CODESIGN_IDENT: ${{ secrets.MACOS_CODESIGN_IDENT }}
       if: ${{ runner.os == 'macOS' && github.repository == 'CE-Programming/CEmu' && env.HAVE_SECRETS == 'true' }}
       run: |
-          echo $MACOS_CERTIFICATE | base64 -d > certificate.p12
-          security create-keychain -p $MACOS_KEYCHAIN_PWD build.keychain
+          echo "$MACOS_CERTIFICATE" | base64 -d > certificate.p12
+          security create-keychain -p "$MACOS_KEYCHAIN_PWD" build.keychain
           security default-keychain -s build.keychain
-          security unlock-keychain -p $MACOS_KEYCHAIN_PWD build.keychain
-          security import certificate.p12 -k build.keychain -P $MACOS_CERTIFICATE_PWD -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k $MACOS_KEYCHAIN_PWD build.keychain
-          /usr/bin/codesign --deep --force --verify --verbose --sign "$MACOS_CODESIGN_IDENT" --timestamp --options runtime /tmp/CEmu-nightly_mac_${{matrix.archname}}/CEmu.app
+          security unlock-keychain -p "$MACOS_KEYCHAIN_PWD" build.keychain
+          security import certificate.p12 -k build.keychain -P "$MACOS_CERTIFICATE_PWD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MACOS_KEYCHAIN_PWD" build.keychain
+          /usr/bin/codesign --deep --force --verify --verbose --sign "$MACOS_CODESIGN_IDENT" --timestamp --options runtime "$RUNNER_TEMP/dmg/CEmu.app"
 
     - name: "Create the DMG"
+      env:
+        MACOS_CODESIGN_IDENT: ${{ secrets.MACOS_CODESIGN_IDENT }}
       run: |
-          brew install create-dmg || brew install create-dmg; # we try twice because sometimes it fails...
-          # The codesign variable may be empty (for forks) but that's fine, create-dmg only does code-signing if it's not empty.
-          createDmgArgs="--codesign '${{ secrets.MACOS_CODESIGN_IDENT }}' \
-              --volname 'CEmu-nightly ${{matrix.archname}}' \
-              --window-pos 200 120 \
-              --window-size 600 400 \
-              --icon-size 64 \
-              --icon 'CEmu.app' 125 200 \
-              --app-drop-link 400 200 \
-              'CEmu-nightly_mac_${{matrix.archname}}.dmg' \
-              '/tmp/CEmu-nightly_mac_${{matrix.archname}}/'"
-          eval "create-dmg $createDmgArgs" || eval "create-dmg $createDmgArgs" # We also retry just in case...
+        brew install create-dmg || brew install create-dmg
+        args=(
+          --codesign "$MACOS_CODESIGN_IDENT"
+          --volname "CEmu-$CEMU_PACKAGE_VERSION ${{ matrix.archname }}"
+          --window-pos 200 120
+          --window-size 600 400
+          --icon-size 64
+          --icon 'CEmu.app' 125 200
+          --app-drop-link 400 200
+          "$DMG_NAME.dmg" "$RUNNER_TEMP/dmg/"
+        )
+        create-dmg "${args[@]}" || create-dmg "${args[@]}"
 
     - name: "[macOS] Notarize and staple DMG"
       if: ${{ runner.os == 'macOS' && github.repository == 'CE-Programming/CEmu' && env.HAVE_SECRETS == 'true' }}
@@ -100,14 +104,15 @@ jobs:
         APPLE_NOTARIZATION_TEAMID: ${{ secrets.APPLE_NOTARIZATION_TEAMID }}
       run: |
         xcrun notarytool store-credentials "notarytool-profile" --apple-id "$APPLE_NOTARIZATION_USERNAME" --team-id "$APPLE_NOTARIZATION_TEAMID" --password "$APPLE_NOTARIZATION_PASSWORD"
-        xcrun notarytool submit "CEmu-nightly_mac_${{matrix.archname}}.dmg" --keychain-profile "notarytool-profile" --wait
-        xcrun stapler staple "CEmu-nightly_mac_${{matrix.archname}}.dmg"
+        xcrun notarytool submit "$DMG_NAME.dmg" --keychain-profile "notarytool-profile" --wait
+        xcrun stapler staple "$DMG_NAME.dmg"
 
     - name: Upload dmg as artifact
       uses: actions/upload-artifact@v7
       with:
-          name: CEmu-nightly_mac_${{matrix.archname}}
-          path: CEmu-nightly_mac_${{matrix.archname}}.dmg
+        name: ${{ env.DMG_NAME }}
+        path: ${{ env.DMG_NAME }}.dmg
+        if-no-files-found: error
 
     - name: Update nightly release
       if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
@@ -116,5 +121,4 @@ jobs:
         tag_name: nightly
         prerelease: true
         token: ${{secrets.GITHUB_TOKEN}}
-        files: |
-          CEmu-nightly_mac_${{matrix.archname}}.dmg
+        files: ${{ env.DMG_NAME }}.dmg

@@ -215,7 +215,7 @@ target_include_directories(CEmu PRIVATE
 
 # TODO better, see https://stackoverflow.com/a/21028226/378298
 execute_process(
-    COMMAND git describe --abbrev=7 --always
+    COMMAND git rev-parse --short=7 HEAD
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     OUTPUT_VARIABLE GIT_COMMIT_HASH
     OUTPUT_STRIP_TRAILING_WHITESPACE

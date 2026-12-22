@@ -43,9 +43,19 @@ runs:
     - name: Configure CEmu
       working-directory: gui/qt
       shell: pwsh
-      run: >-
-        cmake --preset "${{ inputs.preset }}" "-DSHORT_VERSION=v3.0"
-        -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+      run: |
+        # Branches and PRs use the development version from CMakeLists.txt.
+        $versionArgs = @('-DIS_OFFICIAL_RELEASE_VERSION=OFF', '-USHORT_VERSION')
+        $packageVersion = 'nightly'
+        if ($env:GITHUB_REF -clike 'refs/tags/v*') {
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v[0-9][A-Za-z0-9._+-]*$') {
+            throw 'Invalid release version tag'
+          }
+          $versionArgs = @('-DIS_OFFICIAL_RELEASE_VERSION=ON', "-DSHORT_VERSION=$env:GITHUB_REF_NAME")
+          $packageVersion = $env:GITHUB_REF_NAME
+        }
+        "CEMU_PACKAGE_VERSION=$packageVersion" >> $env:GITHUB_ENV
+        cmake --preset "${{ inputs.preset }}" @versionArgs -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
     # Save immediately so a later build, signing or packaging failure cannot lose Qt.
     - name: Save installed Qt

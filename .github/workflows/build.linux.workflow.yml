@@ -7,6 +7,7 @@ permissions:
 on:
   push:
     branches: [ master, test-ci ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ master ]
 
@@ -93,14 +94,26 @@ jobs:
         config: ${{ matrix.config }}
 
     - name: Upload binary as artifact
+      if: github.ref_type != 'tag'
       uses: actions/upload-artifact@v7
       with:
         name: CEmu_linux_${{ matrix.archvariant }}_master
         path: ${{ github.workspace }}/gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu
 
     - name: Prepare binary for release upload
+      shell: bash
       run: |
-        mv ${{ github.workspace }}/gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu ${{ github.workspace }}/CEmu-nightly_linux64_${{ matrix.release_suffix }}
+        asset="CEmu-${CEMU_PACKAGE_VERSION}_linux64_${{ matrix.release_suffix }}"
+        mv "gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu" "$asset"
+        echo "ASSET=$asset" >> "$GITHUB_ENV"
+
+    - name: Upload release binary as artifact
+      if: github.ref_type == 'tag'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.ASSET }}
+        path: ${{ env.ASSET }}
+        if-no-files-found: error
 
     - name: Update nightly release
       if: ${{ github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
@@ -109,5 +122,4 @@ jobs:
         tag_name: nightly
         prerelease: true
         token: ${{secrets.GITHUB_TOKEN}}
-        files: |
-          ${{ github.workspace }}/CEmu-nightly_linux64_${{ matrix.release_suffix }}
+        files: ${{ env.ASSET }}
