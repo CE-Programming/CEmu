@@ -292,9 +292,9 @@ function(cemu_add_libarchive)
         set(WITHOUT_ZLIB_DLL ON)
     endif()
     CPMAddPackage(
-        NAME libarchive VERSION 3.8.11
-        URL https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz
-        URL_HASH SHA256=a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2
+        NAME libarchive VERSION 3.8.12
+        URL https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.xz
+        URL_HASH SHA256=eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950
         EXCLUDE_FROM_ALL YES SYSTEM YES
         OPTIONS "ENABLE_TEST OFF" "ENABLE_INSTALL OFF" "ENABLE_WERROR OFF"
                 "ENABLE_TAR OFF" "ENABLE_CPIO OFF" "ENABLE_CAT OFF" "ENABLE_UNZIP OFF"
