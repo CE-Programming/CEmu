@@ -275,8 +275,10 @@ int usb_msd_device(usb_event_t *event) {
                                         context->status = MSD_COMMAND_FAILED;
                                         break;
                                     }
-                                    transfer->buffer[0] = 0x70;
-                                    memset(transfer->buffer + 1, 0, transfer->length - 1);
+                                    if (transfer->length) {
+                                        transfer->buffer[0] = 0x70;
+                                        memset(transfer->buffer + 1, 0, transfer->length - 1);
+                                    }
                                     transfer->status = USB_TRANSFER_COMPLETED;
                                     context->status = MSD_COMMAND_PASSED;
                                     break;
