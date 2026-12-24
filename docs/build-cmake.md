@@ -15,6 +15,8 @@ cmake --build gui/qt/CEmu.build/local --parallel
 CPM builds Qt 6.12.1, zlib 1.4, libpng 1.6.59 with the matching APNG patch,
 libusb 1.0.30, libarchive 3.8.12, Lua 5.4.9, and sol2 3.5.0. The auxiliary
 CPM libraries are static; `BUILD_SHARED_LIBS=ON` selects a shared Qt build.
+On Linux, static CPM Qt uses its bundled JPEG codec and builds without ICU.
+The executable still uses shared system libraries such as glibc and X11/XCB.
 System dependencies keep the linkage supplied by their installed packages. Lua
 scripting, USB passthrough, ZIP/CE bundle extraction, and APNG recording are
 enabled by the CMake build. Lua stays on the 5.4 series supported by the

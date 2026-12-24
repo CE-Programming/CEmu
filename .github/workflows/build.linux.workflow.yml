@@ -93,6 +93,17 @@ jobs:
         preset: Linux-${{ matrix.archvariant }}
         config: ${{ matrix.config }}
 
+    - name: Check static Qt binary dependencies
+      if: matrix.release_suffix == 'static'
+      shell: bash
+      run: |
+        binary="gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu"
+        dynamic_section=$(readelf --dynamic "$binary")
+        if grep -E '\(NEEDED\).*\[lib(jpeg|icu[^]]*)\.so(\.[^]]*)?\]' <<< "$dynamic_section"; then
+          echo "::error::The static Qt binary links to system JPEG or ICU."
+          exit 1
+        fi
+
     - name: Upload binary as artifact
       if: github.ref_type != 'tag'
       uses: actions/upload-artifact@v7

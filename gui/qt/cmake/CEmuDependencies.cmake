@@ -72,6 +72,10 @@ function(cemu_add_qt)
             -DFEATURE_xkbcommon=ON -DFEATURE_xkbcommon_x11=ON
             -DFEATURE_dbus=ON -DINPUT_dbus=linked
         )
+        if(NOT BUILD_SHARED_LIBS)
+            # Keep Ubuntu's libjpeg and ICU ABIs out of the static-Qt binary.
+            list(APPEND qt_args -DINPUT_libjpeg=qt -DFEATURE_icu=OFF)
+        endif()
     else()
         list(APPEND qt_args -DFEATURE_dbus=OFF -DINPUT_dbus=no)
     endif()
