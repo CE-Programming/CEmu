@@ -593,6 +593,15 @@ bool sched_restore(FILE *image) {
 
     for (id = 0; id < SCHED_NUM_ITEMS; id++) {
         sched.items[id].callback = callbacks[id];
+        /* These are used as array indices, so do not trust the image */
+        if ((uint32_t)sched.items[id].clock >= CLOCK_NUM_ITEMS) {
+            ret = false;
+        }
+    }
+
+    if ((uint32_t)sched.event.next > SCHED_LAST_EVENT ||
+        (uint32_t)sched.dma.next < SCHED_FIRST_DMA || (uint32_t)sched.dma.next > SCHED_NO_DMA) {
+        ret = false;
     }
 
     return ret;
