@@ -3651,7 +3651,7 @@ El modo portátil ha sido activado.</translation>
     <message>
         <location filename="../settings.cpp" line="525"/>
         <source>Debugging information (*.ini);;All files (*.*)</source>
-        <translation>Información de depuración (* .ini);;Todos archivos (*. *)</translation>
+        <translation>Información de depuración (*.ini);;Todos archivos (*.*)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1104"/>
@@ -4041,7 +4041,7 @@ Tenga en cuenta que si está en OS 5.5 o más, necesitará utilizar un lanzador 
     <message>
         <location filename="../romselection.cpp" line="81"/>
         <source>ROM Image (*.rom *.Rom *.ROM);;All Files (*.*)</source>
-        <translation>Imagen ROM (* .rom * .Rom * .ROM);;Todos archivos (*.*)</translation>
+        <translation>Imagen ROM (*.rom *.Rom *.ROM);;Todos archivos (*.*)</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="188"/>
