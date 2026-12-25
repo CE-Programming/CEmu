@@ -793,7 +793,6 @@ MainWindow::MainWindow(CEmuOpts &cliOpts, QWidget *p) : QMainWindow(p), ui(new U
 
     iconsLoad();
     memLoadState();
-    optLoadFiles(opts);
     setFrameskip(m_config->value(SETTING_CAPTURE_FRAMESKIP, 1).toInt());
     setOptimizeRecord(m_config->value(SETTING_CAPTURE_OPTIMIZE, true).toBool());
     setStatusInterval(m_config->value(SETTING_STATUS_INTERVAL, 1).toInt());
@@ -902,17 +901,7 @@ MainWindow::MainWindow(CEmuOpts &cliOpts, QWidget *p) : QMainWindow(p), ui(new U
     debugInit();
     debugBasicInit();
 
-    if (!fileExists(m_pathRom)) {
-        if (!runSetup()) {
-            m_initPassed = false;
-        }
-    } else {
-        if (opts.useSettings && opts.restoreOnOpen && m_config->value(SETTING_RESTORE_ON_OPEN, true).toBool()) {
-            emuLoad(opts.forceReloadRom ? EMU_DATA_ROM : EMU_DATA_IMAGE);
-        } else {
-            emuLoad(EMU_DATA_ROM);
-        }
-    }
+    optLoadFiles(opts, true);
 
     ui->pathRom->setText(m_portable ? appDir().relativeFilePath(m_pathRom) : m_pathRom);
 
@@ -1856,7 +1845,7 @@ void MainWindow::optUsb(CEmuOpts &o) {
         }, &MainWindow::usbUnplugCallback, this);
 }
 
-void MainWindow::optLoadFiles(CEmuOpts &o) {
+void MainWindow::optLoadFiles(const CEmuOpts &o, bool initialStartup) {
     if (o.romFile.isEmpty()) {
         const QString path = m_config->value(SETTING_ROM_PATH, QString()).toString();
         if (path.isEmpty()) {
@@ -1871,27 +1860,31 @@ void MainWindow::optLoadFiles(CEmuOpts &o) {
         }
     }
 
-    if (!o.imageFile.isEmpty()) {
-        if (fileExists(o.imageFile)) {
-            m_pathImage = QDir::cleanPath(QFileInfo(o.imageFile).absoluteFilePath());
-        }
-    }
-}
-
-void MainWindow::optAttemptLoad(CEmuOpts &o) {
     if (!fileExists(m_pathRom)) {
         if (!runSetup()) {
-            close();
-        }
-    } else {
-        if (o.restoreOnOpen && !o.imageFile.isEmpty() && fileExists(m_pathImage)) {
-            emuLoad(EMU_DATA_IMAGE);
-        } else {
-            if (o.forceReloadRom) {
-                emuLoad(EMU_DATA_ROM);
-                guiDelay(500);
+            if (initialStartup) {
+                m_initPassed = false;
+            } else {
+                close();
             }
         }
+        return;
+    }
+
+    // Import an explicit image once, keeping the configured autosave destination.
+    const bool restore = o.restoreOnOpen && !o.forceReloadRom;
+    const bool imageFound = fileExists(o.imageFile);
+    if (restore && !o.imageFile.isEmpty() && !imageFound) {
+        console(QStringLiteral("[CEmu] Could not open the requested image: %1\n").arg(o.imageFile), EmuThread::ConsoleErr);
+    }
+    if (restore && imageFound) {
+        stateFromPath(o.imageFile);
+    } else if (initialStartup) {
+        const bool autoRestore = restore && o.useSettings && m_config->value(SETTING_RESTORE_ON_OPEN, true).toBool();
+        emuLoad(autoRestore ? EMU_DATA_IMAGE : EMU_DATA_ROM);
+    } else if (o.forceReloadRom) {
+        emuLoad(EMU_DATA_ROM);
+        guiDelay(500);
     }
 }
 
@@ -3842,7 +3835,6 @@ void MainWindow::ipcCli(QDataStream &stream) {
 
     opts.suppressTestDialog = o.suppressTestDialog;
     optLoadFiles(o);
-    optAttemptLoad(o);
     optUsb(o);
     optSend(o);
     if (o.speed != -1) {

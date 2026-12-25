@@ -208,7 +208,6 @@ int main(int argc, char *argv[]) {
     opts.launchPrgm         = parser.value(launchPrgm);
     opts.keySequence        = parser.value(keySequence);
     opts.usbDevice          = parser.value(usbDevice);
-    opts.imageFile          = parser.value(imageFile);
     opts.debugFile          = parser.value(debugFile);
     opts.screenshotFile     = parser.value(screenshotFile);
     opts.sendFiles          = parser.values(sendFiles);
@@ -244,6 +243,9 @@ int main(int argc, char *argv[]) {
         if (opts.speed > 500) { opts.speed = 500; }
     } else {
         opts.speed = -1;
+    }
+    if (parser.isSet(imageFile)) {
+        opts.imageFile = QFileInfo(parser.value(imageFile)).absoluteFilePath();
     }
     if (parser.isSet(loadTestFile)) {
         opts.autotesterFile = QFileInfo(parser.value(loadTestFile)).absoluteFilePath();

@@ -654,8 +654,7 @@ private:
     // options
     void optSend(CEmuOpts &o, bool initialStartup = false);
     void optUsb(CEmuOpts &o);
-    void optLoadFiles(CEmuOpts &o);
-    void optAttemptLoad(CEmuOpts &o);
+    void optLoadFiles(const CEmuOpts &o, bool initialStartup = false);
     enum class GdbTarget { Ez80, Arm };
     bool startEz80GdbServer(quint16 port);
     void showGdbServerSettings(QWidget *parent, GdbTarget target);
