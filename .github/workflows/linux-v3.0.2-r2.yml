@@ -1,0 +1,72 @@
+name: Rebuild v3.0.2 for Linux x64
+
+on:
+  push:
+    branches: [ci/linux-v3.0.2-r2]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      ASSET: CEmu-v3.0.2-r2_linux64_static
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # v3.0.3 contains the Linux packaging fix.
+          ref: d086019633ea4227d3857f0ceb58ad5ad071a55f
+          submodules: recursive
+
+      - name: Install build and smoke test dependencies
+        run: |
+          sudo sed -i 's/azure\.//' /etc/apt/sources.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config patch perl libdbus-1-dev libfontconfig1-dev \
+            libfreetype6-dev libxcb-cursor-dev '^libxcb.*-dev' libx11-xcb-dev \
+            libglu1-mesa-dev libxrender-dev libxi-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libegl1-mesa-dev libudev-dev libusb-1.0-0-dev \
+            xvfb xauth
+
+      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+
+      - name: Identify the existing Linux Qt cache
+        id: qt
+        working-directory: gui/qt
+        run: cmake --preset Linux-x64 -DCEMU_QT_CACHE_INFO="$GITHUB_OUTPUT" -DCEMU_QT_USE_COMPILER_LAUNCHER=OFF
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.qt.outputs.prefix }}
+          key: qt-Linux-x64-${{ steps.qt.outputs.key }}
+
+      - name: Build the official v3.0.2 binary
+        working-directory: gui/qt
+        run: |
+          cmake --preset Linux-x64 -DIS_OFFICIAL_RELEASE_VERSION=ON -DSHORT_VERSION=v3.0.2
+          cmake --build --preset Linux-x64-Release --parallel
+
+      - name: Verify the version and shared dependencies
+        shell: bash
+        run: |
+          cp gui/qt/CEmu.build/cpm/Linux-x64/Release/CEmu "$ASSET"
+          version=$(xvfb-run -a "./$ASSET" --version)
+          echo "$version"
+          if [[ "$version" != "CEmu v3.0.2 (git: $(git rev-parse --short=7 HEAD))" ]]; then
+            echo "::error::Unexpected CEmu version or source revision."
+            exit 1
+          fi
+          dynamic_section=$(readelf --dynamic "$ASSET")
+          if grep -E '\(NEEDED\).*\[lib(jpeg|icu[^]]*)\.so(\.[^]]*)?\]' <<< "$dynamic_section"; then
+            echo "::error::Unexpected system JPEG or ICU dependency."
+            exit 1
+          fi
+          sha256sum "$ASSET"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ASSET }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
