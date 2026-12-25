@@ -1317,7 +1317,7 @@ void MainWindow::guiExport() {
 }
 
 void MainWindow::guiImport() {
-    QString path = QFileDialog::getOpenFileName(this, tr("Select saved image to restore from"),
+    QString path = QFileDialog::getOpenFileName(this, tr("Load window configuration"),
                                                 m_dir.absolutePath(),
                                                 tr("Window Config (*.ini);;All files (*.*)"));
     if (path.isEmpty()) {
