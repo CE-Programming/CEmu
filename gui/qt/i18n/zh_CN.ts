@@ -93,7 +93,7 @@
     <message>
         <location filename="../armdebugger.cpp" line="332"/>
         <source>Read CPU registers and the automatic registers on the Peripherals tab when it is open. The ARM target must be halted.</source>
-        <translation>读取 CPU 寄存器，以及“外设”选项卡打开时其中可自动读取的寄存器。ARM 目标必须处于暂停状态。</translation>
+        <translation>读取 CPU 寄存器。若“外设”选项卡已打开，还会读取其中可自动读取的寄存器。ARM 目标必须处于暂停状态。</translation>
     </message>
     <message>
         <location filename="../armdebugger.cpp" line="353"/>
@@ -263,7 +263,7 @@
     <message>
         <location filename="../armdebugger.cpp" line="494"/>
         <source>View the local endpoint or configure the port for external GDB.</source>
-        <translation>查看本地端点或为外部 GDB 客户端设置端口。</translation>
+        <translation>查看本地端点或为外部 GDB 设置端口。</translation>
     </message>
     <message>
         <location filename="../armdebugger.cpp" line="557"/>
@@ -511,7 +511,7 @@
         <location filename="../basiccodeviewerwindow.ui" line="69"/>
         <source>Highlight</source>
         <translatorcomment>&quot;Syntax Highlight&quot;</translatorcomment>
-        <translation>代码高亮</translation>
+        <translation>高亮</translation>
     </message>
     <message>
         <location filename="../basiccodeviewerwindow.ui" line="95"/>
@@ -523,7 +523,7 @@
         <location filename="../basiccodeviewerwindow.ui" line="118"/>
         <source>Reformat</source>
         <translatorcomment>&quot;Reformat code&quot;</translatorcomment>
-        <translation>格式化代码</translation>
+        <translation>重新格式化</translation>
     </message>
 </context>
 <context>
@@ -564,7 +564,7 @@
     <message>
         <location filename="../gotodialog.cpp" line="20"/>
         <source>Input Address (Or Equate):</source>
-        <translation>地址或符号：</translation>
+        <translation>输入地址（或符号）：</translation>
     </message>
 </context>
 <context>
@@ -590,17 +590,17 @@
     <message>
         <location filename="../lcdwidget.cpp" line="82"/>
         <source>LCD OFF</source>
-        <translation>LCD关闭</translation>
+        <translation>LCD 已关闭</translation>
     </message>
     <message>
         <location filename="../lcdwidget.cpp" line="92"/>
         <source>Archive</source>
-        <translation>存档</translation>
+        <translation>归档</translation>
     </message>
     <message>
         <location filename="../lcdwidget.cpp" line="93"/>
         <source>RAM</source>
-        <translation>内存(RAM)</translation>
+        <translation>RAM</translation>
     </message>
 </context>
 <context>
@@ -1078,7 +1078,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.cpp" line="1133"/>
         <source>Keypad</source>
         <translatorcomment>&quot;Virtual keypad&quot;</translatorcomment>
-        <translation>虚拟键盘</translation>
+        <translation>键盘</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7059"/>
@@ -1107,24 +1107,24 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="5370"/>
         <source> Change Calculator Certificate ID</source>
-        <translation> 更改计算器许可ID</translation>
+        <translation> 更改计算器证书 ID</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7413"/>
         <source>Resend selected</source>
-        <translation>重新发送选中的内容</translation>
+        <translation>重新发送所选项</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7466"/>
         <source>Save transferred file paths on exit</source>
-        <translation>在退出时保存传输文件路径</translation>
+        <translation>退出时保存已传输文件的路径</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7481"/>
         <location filename="../mainwindow.ui" line="11051"/>
         <location filename="../mainwindow.cpp" line="1131"/>
         <source>Capture</source>
-        <translation>截图</translation>
+        <translation>屏幕捕获</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7495"/>
@@ -1147,12 +1147,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9322"/>
         <source>Automatically save and restore state</source>
-        <translation>自动保存和恢复状态</translation>
+        <translation>自动保存并恢复状态</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9574"/>
         <source>ROM Image</source>
-        <translation>ROM镜像</translation>
+        <translation>ROM 映像</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1098"/>
@@ -1172,12 +1172,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../debugger.cpp" line="633"/>
         <source>Watchdog timeout</source>
-        <translation>Watchdog 超时</translation>
+        <translation>看门狗超时</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="636"/>
         <source>Misc. reset</source>
-        <translation>重置杂项</translation>
+        <translation>其他复位</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="664"/>
@@ -1224,17 +1224,17 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../debugger.cpp" line="3766"/>
         <source>Cannot locate calculator ID in the certificate. This is usually due to an improper ROM dump. Please try another ROM dump using a physical calculator.</source>
         <translatorcomment>&quot;Can&apos;t find calculator ID in certificate, this is usually caused by an incorrect ROM dump, please try to get another ROM image from physical calculator.&quot;</translatorcomment>
-        <translation>在许可证书中找不到计算器ID，这通常是由于ROM镜像不正确。请尝试从实体计算器中重新获取ROM镜像。</translation>
+        <translation>在证书中找不到计算器 ID。这通常是因为 ROM 转储有误。请从实体计算器重新转储 ROM 后再试。</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="3773"/>
         <source>CEmu Change Certificate ID</source>
-        <translation>CEmu更改许可ID</translation>
+        <translation>CEmu 更改证书 ID</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="3773"/>
         <source>Old ID: </source>
-        <translation>旧ID: </translation>
+        <translation>原 ID：</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="357"/>
@@ -1255,7 +1255,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../debugger.cpp" line="185"/>
         <source>The debugging configuration is incompatible with CEmu</source>
-        <translation>调试配置和CEmu不匹配</translation>
+        <translation>调试配置与 CEmu 不兼容。</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="358"/>
@@ -1266,6 +1266,16 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../debugger.cpp" line="358"/>
         <source>Debugger Export</source>
         <translation>导出调试信息</translation>
+    </message>
+    <message>
+        <location filename="../debugger.cpp" line="384"/>
+        <source>Program Aborted</source>
+        <translation>程序已中止</translation>
+    </message>
+    <message>
+        <location filename="../debugger.cpp" line="389"/>
+        <source>Program Entered Debugger</source>
+        <translation>程序已进入调试器</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="493"/>
@@ -1291,13 +1301,13 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../debugger.cpp" line="563"/>
         <location filename="../debugger.cpp" line="589"/>
         <source>Hit </source>
-        <translation>命中 </translation>
+        <translation>命中</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="563"/>
         <location filename="../debugger.cpp" line="589"/>
         <source> watchpoint </source>
-        <translation> 监视点 </translation>
+        <translation>观察点 </translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4889"/>
@@ -1309,17 +1319,17 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../debugger.cpp" line="615"/>
         <source>Wrote</source>
-        <translation>写入的</translation>
+        <translation>写入</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="627"/>
         <source> port </source>
-        <translation> 端口 </translation>
+        <translation>端口 </translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="630"/>
         <source>NMI triggered</source>
-        <translation>NMI 被触发</translation>
+        <translation>已触发 NMI</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10768"/>
@@ -1331,12 +1341,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../basicdebugger.cpp" line="123"/>
         <source>No Basic Program Executing.</source>
-        <translation>没有正在执行的 Basic Program。</translation>
+        <translation>没有正在运行的 BASIC 程序。</translation>
     </message>
     <message>
         <location filename="../basicdebugger.cpp" line="243"/>
         <source>Executing Program: </source>
-        <translation>执行中的 Program: </translation>
+        <translation>正在运行的程序：</translation>
     </message>
     <message>
         <location filename="../basicdebugger.cpp" line="469"/>
@@ -1351,8 +1361,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../debugger.cpp" line="2439"/>
         <source>Equate files (*.inc *.lab *.map *.obj)</source>
-        <translatorcomment>&quot;ASM header file&quot;</translatorcomment>
-        <translation>汇编头文件 (*.inc *.lab *.map *.obj)</translation>
+        <translation>符号定义文件 (*.inc *.lab *.map *.obj)</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="2440"/>
@@ -1362,17 +1371,17 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.cpp" line="1112"/>
         <source>Copy Address</source>
-        <translation>拷贝地址</translation>
+        <translation>复制地址</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1113"/>
         <source>Copy Data</source>
-        <translation>拷贝数据</translation>
+        <translation>复制数据</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1110"/>
         <source>Goto VAT Memory View</source>
-        <translation>转到VAT内存视图</translation>
+        <translation>转到 VAT 内存视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1111"/>
@@ -1387,29 +1396,28 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.cpp" line="1107"/>
         <source>Toggle Write Watchpoint</source>
-        <translation>切换写入监视点</translation>
+        <translation>切换写入观察点</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1106"/>
         <source>Toggle Read Watchpoint</source>
-        <translation>切换读取监视点</translation>
+        <translation>切换读取观察点</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1108"/>
         <source>Toggle Read/Write Watchpoint</source>
-        <translation>切换读取/写入监视点</translation>
+        <translation>切换读写观察点</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="147"/>
         <location filename="../mainwindow.ui" line="480"/>
         <source>Step</source>
-        <translation>单步运行</translation>
+        <translation>单步</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="503"/>
         <source>Step Over</source>
-        <translatorcomment>&quot;run until next instruction&quot;</translatorcomment>
-        <translation>运行到下一条指令</translation>
+        <translation>单步跳过</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3714"/>
@@ -1432,7 +1440,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="9348"/>
         <source>Always show on top of other windows</source>
         <translatorcomment>&quot;Always show on top of other windows&quot;</translatorcomment>
-        <translation>始终在其他窗口之上显示</translation>
+        <translation>始终显示在其他窗口之上</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9553"/>
@@ -1442,7 +1450,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9703"/>
         <source>Saved Image</source>
-        <translation>保存的镜像</translation>
+        <translation>已保存的映像</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7890"/>
@@ -1452,7 +1460,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="7874"/>
         <source>Scale:</source>
-        <translation>比例:</translation>
+        <translation>缩放比例：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7988"/>
@@ -1463,19 +1471,18 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="167"/>
         <location filename="../mainwindow.ui" line="526"/>
         <source>Step Next</source>
-        <translatorcomment>&quot;run until next line of disassembly&quot;</translatorcomment>
-        <translation>运行到下一行反汇编</translation>
+        <translation>运行到下一条</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3754"/>
         <source>Equates:</source>
-        <translation>汇编定义:</translation>
+        <translation>符号定义：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3761"/>
         <location filename="../mainwindow.ui" line="10741"/>
         <source>Load...</source>
-        <translation>加载...</translation>
+        <translation>加载…</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3775"/>
@@ -1495,7 +1502,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="3851"/>
         <source>Open debugger to view disassembly...</source>
         <translatorcomment>&quot;Open debugger and view disassembly&quot;</translatorcomment>
-        <translation>打开调试器并查看反汇编…</translation>
+        <translation>打开调试器以查看反汇编…</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4368"/>
@@ -1550,7 +1557,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="10396"/>
         <source>dock</source>
-        <translation>dock</translation>
+        <translation>停靠面板</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10409"/>
@@ -1575,7 +1582,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="4779"/>
         <source>Add Watchpoint</source>
-        <translation>添加监视点</translation>
+        <translation>添加观察点</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4894"/>
@@ -1613,7 +1620,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6183"/>
         <source>Base</source>
-        <translation>基</translation>
+        <translation>基址</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6227"/>
@@ -1623,7 +1630,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6520"/>
         <source>.json file:</source>
-        <translation>.json文件:</translation>
+        <translation>.json 文件：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6585"/>
@@ -1643,32 +1650,32 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6716"/>
         <source>Size:</source>
-        <translation>大小:</translation>
+        <translation>大小：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6740"/>
         <source>... or choose a preset:</source>
-        <translation>…或者选择一个预设:</translation>
+        <translation>或选择预设：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6748"/>
         <source>(no preset)</source>
-        <translation>(无预设)</translation>
+        <translation>（无预设）</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6753"/>
         <source>All VRAM (LCD set in 16bpp)</source>
-        <translation>所有VRAM(LCD 16bpp)</translation>
+        <translation>全部显存（LCD 设为 16 bpp）</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6758"/>
         <source>1st half of the VRAM (8bpp)</source>
-        <translation>前半部分VRAM (8bpp)</translation>
+        <translation>显存前半部分（8 bpp）</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6763"/>
         <source>2nd half of the VRAM (8bpp)</source>
-        <translation>后半部分VRAM (8bpp)</translation>
+        <translation>显存后半部分（8 bpp）</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6768"/>
@@ -1718,17 +1725,17 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6813"/>
         <source>All the RAM</source>
-        <translation>全部RAM</translation>
+        <translation>全部 RAM</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6835"/>
         <source>Hash (CRC):</source>
-        <translation>哈希值(CRC):</translation>
+        <translation>哈希值（CRC）：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7369"/>
         <source>Selected</source>
-        <translation>选中的</translation>
+        <translation>已选中</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7396"/>
@@ -1764,7 +1771,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="9380"/>
         <location filename="../settings.cpp" line="455"/>
         <source>Replace the calculator key labels with the selected key bindings</source>
-        <translation>将计算器按键标签替换为选定的键盘绑定</translation>
+        <translation>用所选的按键绑定替换计算器的按键标签</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9383"/>
@@ -1775,7 +1782,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9619"/>
         <source>ARM flash override (optional)</source>
-        <translation>自定义 ARM 闪存映像（可选）</translation>
+        <translation>ARM 闪存覆盖（可选）</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9626"/>
@@ -1790,7 +1797,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9670"/>
         <source>Clear override</source>
-        <translation>清除自定义映像</translation>
+        <translation>清除覆盖设置</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9673"/>
@@ -1815,12 +1822,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="10284"/>
         <source>Tab between opcode / operands</source>
-        <translation>操作码/操作数之间的制表符</translation>
+        <translation>在操作码和操作数之间插入制表符</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10294"/>
         <source>Space between operands</source>
-        <translation>操作数之间的空格</translation>
+        <translation>在操作数之间插入空格</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10703"/>
@@ -1871,7 +1878,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="10875"/>
         <source>Lua stays inactive until enabled here or requested by a script, REPL command, autoload entry, or --lua-script option.</source>
-        <translation>Lua 默认不启用，直到在这里启用，或由脚本、REPL 命令、自动加载项或 --lua-script 选项请求。</translation>
+        <translation>Lua 保持关闭，直到您在此启用它，或脚本、REPL 命令、自动加载项或 --lua-script 选项请求使用它。</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10878"/>
@@ -1903,7 +1910,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="11237"/>
         <location filename="../mainwindow.cpp" line="2499"/>
         <source>Start Recording Animated PNG</source>
-        <translation>开始录制动画 PNG</translation>
+        <translation>开始录制 PNG 动画</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11279"/>
@@ -1923,7 +1930,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11519"/>
         <source>Change Instance ID</source>
-        <translation>更改实例ID</translation>
+        <translation>更改实例 ID</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10225"/>
@@ -1938,7 +1945,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11270"/>
         <source>Reset calculator</source>
-        <translation>重置计算器</translation>
+        <translation>复位计算器</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11303"/>
@@ -1954,7 +1961,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="6613"/>
         <location filename="../mainwindow.ui" line="11321"/>
         <source>Reload ROM</source>
-        <translation>重新装载ROM</translation>
+        <translation>重新加载 ROM</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11071"/>
@@ -1964,7 +1971,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="10654"/>
         <source>Reload Rom</source>
-        <translation>重新装载ROM</translation>
+        <translation>重新加载 ROM</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4746"/>
@@ -1983,12 +1990,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9302"/>
         <source>Use portable configuration</source>
-        <translation>使用便携式设置</translation>
+        <translation>使用便携式配置</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10215"/>
         <source>Open debugger on reset or nmi</source>
-        <translation>在重置或NMI时打开调试器</translation>
+        <translation>复位或触发 NMI 时打开调试器</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10205"/>
@@ -2011,7 +2018,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="9748"/>
         <source>Saved Debug</source>
         <translatorcomment>&quot;saved debug sessions&quot;</translatorcomment>
-        <translation>保存的调试会话</translation>
+        <translation>已保存的调试状态</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4607"/>
@@ -2079,34 +2086,34 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="7177"/>
         <source>Save selected</source>
-        <translation>保存所选内容</translation>
+        <translation>保存所选项</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9831"/>
         <source>Throttle:</source>
         <translatorcomment>&quot;(emulation) speed limit&quot;</translatorcomment>
-        <translation>限速:</translation>
+        <translation>限速：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10177"/>
         <source>Text size:</source>
-        <translation>文字大小:</translation>
+        <translation>文字大小：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9365"/>
         <source>Key bindings</source>
-        <translation>键盘绑定</translation>
+        <translation>按键绑定</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="549"/>
         <source>Step Out</source>
         <translatorcomment>&quot;run until function returns&quot;</translatorcomment>
-        <translation>运行到函数返回</translation>
+        <translation>单步跳出</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2722"/>
         <source>CPU State</source>
-        <translation>CPU状态</translation>
+        <translation>CPU 状态</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="2985"/>
@@ -2116,7 +2123,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="5102"/>
         <source>VAT View</source>
-        <translation>VAT视图</translation>
+        <translation>VAT 视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3999"/>
@@ -2133,7 +2140,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="11216"/>
         <location filename="../mainwindow.ui" line="11219"/>
         <source>Take PNG screenshot</source>
-        <translation>以PNG格式截图</translation>
+        <translation>截取 PNG 截图</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11291"/>
@@ -2230,12 +2237,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="10963"/>
         <source>&amp;File</source>
-        <translation>&amp;文件</translation>
+        <translation>文件(&amp;F)</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11162"/>
         <source>Open...</source>
-        <translation>打开...</translation>
+        <translation>打开…</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11174"/>
@@ -2250,7 +2257,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6536"/>
         <source>Browse...</source>
-        <translation>浏览...</translation>
+        <translation>浏览…</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="421"/>
@@ -2262,13 +2269,13 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="648"/>
         <location filename="../mainwindow.cpp" line="1137"/>
         <source>CPU Status</source>
-        <translation>CPU状态</translation>
+        <translation>CPU 状态</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="689"/>
         <source>Debug Trigger</source>
         <translatorcomment>&quot;Debug event trigger&quot;</translatorcomment>
-        <translation>调试事件触发器</translation>
+        <translation>调试触发器</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3202"/>
@@ -2285,7 +2292,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="3803"/>
         <source>Load matching .obj, .map, .inc and .lab files when sending a program</source>
-        <translation>发送程序时加载同名的 .obj、.map、.inc 和 .lab 文件</translation>
+        <translation>发送程序时加载匹配的 .obj、.map、.inc 和 .lab 文件</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3806"/>
@@ -2306,33 +2313,32 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="4245"/>
         <source>General Purpose Timers</source>
-        <translation>通用计时器</translation>
+        <translation>通用定时器</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4276"/>
         <source>Timer 3</source>
-        <translation>计时器 3</translation>
+        <translation>定时器 3</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4328"/>
         <source>Reload Value</source>
-        <translatorcomment>&quot;reset value&quot;</translatorcomment>
-        <translation>重置值</translation>
+        <translation>重装载值</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4335"/>
         <source>Timer 2</source>
-        <translation>计时器 2</translation>
+        <translation>定时器 2</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4355"/>
         <source>Timer 1</source>
-        <translation>计时器 1</translation>
+        <translation>定时器 1</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4426"/>
         <source>Real Time Clock</source>
-        <translation>实时时钟(RTC)</translation>
+        <translation>实时时钟</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="4557"/>
@@ -2357,12 +2363,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="5335"/>
         <source>OP Number</source>
-        <translation>OP编号</translation>
+        <translation>OP 编号</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="5195"/>
         <source>VAT Address</source>
-        <translation>VAT地址</translation>
+        <translation>VAT 地址</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="572"/>
@@ -2451,13 +2457,13 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="5242"/>
         <source>OP Variables</source>
-        <translation>OP变量</translation>
+        <translation>OP 变量</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="5345"/>
         <location filename="../mainwindow.ui" line="5606"/>
         <source>String</source>
-        <translation>字符</translation>
+        <translation>字符串</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="5386"/>
@@ -2468,7 +2474,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="5398"/>
         <source>OP Stack</source>
-        <translation>OP栈</translation>
+        <translation>OP 栈</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="5508"/>
@@ -2535,7 +2541,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6549"/>
         <source>(Re)Load</source>
-        <translation>(重新)加载</translation>
+        <translation>（重新）加载</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6606"/>
@@ -2545,7 +2551,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="6636"/>
         <source>[Clear]</source>
-        <translation>[清除]</translation>
+        <translation>[Clear]</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="6909"/>
@@ -2623,12 +2629,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="7528"/>
         <source>Save PNG</source>
-        <translation>保存PNG</translation>
+        <translation>保存 PNG</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7550"/>
         <source>Copy PNG</source>
-        <translation>拷贝PNG</translation>
+        <translation>复制 PNG</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7566"/>
@@ -2656,17 +2662,17 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="84"/>
         <location filename="../mainwindow.cpp" line="1135"/>
         <source>TI-Basic Debug</source>
-        <translation>TI-Basic 调试</translation>
+        <translation>TI-BASIC 调试</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="216"/>
         <source>Show Fetches</source>
-        <translation>显示 Fetches</translation>
+        <translation>显示词元读取</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="256"/>
         <source>Enable TI-Basic Debugging</source>
-        <translation>启用 TI-Basic 调试</translation>
+        <translation>启用 TI-BASIC 调试</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="293"/>
@@ -2681,12 +2687,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="322"/>
         <source>Highlight Source</source>
-        <translation>高亮源码</translation>
+        <translation>高亮显示源代码</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="341"/>
         <source>Program Debug</source>
-        <translation>Program 调试</translation>
+        <translation>程序调试</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="374"/>
@@ -2696,17 +2702,17 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9309"/>
         <source>Pause emulation on focus change</source>
-        <translation>在CEmu不在最上方时暂停模拟</translation>
+        <translation>焦点变化时暂停模拟</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9355"/>
         <source>Allow dock grouped dragging</source>
-        <translation>允许项目组拖移</translation>
+        <translation>允许成组拖动停靠面板</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9409"/>
         <source>Natural</source>
-        <translation>自然的</translation>
+        <translation>自然映射</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9520"/>
@@ -2721,12 +2727,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="9796"/>
         <source>Display / Emulation Speed</source>
-        <translation>显示/模拟速度</translation>
+        <translation>显示 / 模拟速度</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10016"/>
         <source>Actual FPS:</source>
-        <translation>实际帧率:</translation>
+        <translation>实际帧率：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="9844"/>
@@ -2736,7 +2742,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="3100"/>
         <source>Avg. Flash</source>
-        <translation>闪存平均访问时间</translation>
+        <translation>闪存平均延迟</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="3146"/>
@@ -2746,12 +2752,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="7141"/>
         <source>All</source>
-        <translation>所有类型</translation>
+        <translation>全部</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7803"/>
         <source>Upscaling:</source>
-        <translation>升级:</translation>
+        <translation>放大方式：</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="7811"/>
@@ -2826,7 +2832,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="10077"/>
         <source>Emulate DMA to LCD memory</source>
-        <translation>模拟 LCD 内存的 DMA</translation>
+        <translation>模拟对 LCD 显存的 DMA 访问</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10084"/>
@@ -2847,49 +2853,49 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="10232"/>
         <source>Some debugging views only make sense when in the context of normal OS operation (may not be the case when some ASM programs are running, for instance)</source>
         <translatorcomment>&quot;Some of the debugging views only make sense when TIOS is running normally (when some assembly programs are running, it may not make sense, for instance)&quot;</translatorcomment>
-        <translation>一些调试器视图仅在TIOS正常运行的情况下才有意义（例如在一些汇编语言程序运行时就可能没有意义)</translation>
+        <translation>部分调试视图仅在操作系统正常运行时才有意义（例如，某些汇编程序运行时就可能不符合这一条件）。</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10235"/>
         <source>Assume normal OS operation</source>
         <translatorcomment>Asumir el funcionamiento normal del OS</translatorcomment>
-        <translation>假设操作系统工作正常</translation>
+        <translation>假定操作系统正常运行</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10242"/>
         <source>May cause problems if boot code is incompatible. Use only if you know what you&apos;re doing.</source>
-        <translation>如果启动代码不兼容，可能会导致问题。只有当你知道自己在做什么时才能使用。</translation>
+        <translation>如果引导代码不兼容，可能会出现问题。请在清楚此选项的作用时再使用。</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10245"/>
         <source>Allow any ASIC revision</source>
-        <translation>允许任何 ASIC 修订</translation>
+        <translation>允许选择任意 ASIC 修订版</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10264"/>
         <source>Show data column</source>
-        <translation>显示数据栏</translation>
+        <translation>显示数据列</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10274"/>
         <source>Use implicit mode</source>
         <translatorcomment>&quot;omit implicit operands&quot;</translatorcomment>
-        <translation>省略隐含的操作数</translation>
+        <translation>使用隐式模式</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10301"/>
         <source>Use uppercase font</source>
-        <translation>使用大写字母</translation>
+        <translation>使用大写字体</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10308"/>
         <source>Show address column</source>
-        <translation>显示地址栏</translation>
+        <translation>显示地址列</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10315"/>
         <source>Bold disassembly symbols</source>
-        <translation>为汇编符号使用粗体</translation>
+        <translation>以粗体显示反汇编符号</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10477"/>
@@ -2917,7 +2923,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="10643"/>
         <location filename="../mainwindow.cpp" line="433"/>
         <source>Reset</source>
-        <translation>重设</translation>
+        <translation>重置</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="10967"/>
@@ -2937,7 +2943,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11020"/>
         <source>&amp;Calculator</source>
-        <translation>&amp;计算器</translation>
+        <translation>计算器(&amp;C)</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11032"/>
@@ -2963,7 +2969,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11330"/>
         <source>ROM image</source>
-        <translation>ROM镜像</translation>
+        <translation>ROM 映像</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11339"/>
@@ -2980,7 +2986,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11378"/>
         <source>New CEmu instance</source>
-        <translation>新建CEmu实例</translation>
+        <translation>新建 CEmu 实例</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11390"/>
@@ -2995,7 +3001,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11407"/>
         <source>Copy screen to clipboard</source>
-        <translation>将屏幕图像拷贝到剪贴板</translation>
+        <translation>将屏幕图像复制到剪贴板</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11410"/>
@@ -3005,12 +3011,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11419"/>
         <source>Reset GUI docks</source>
-        <translation>重置界面项目</translation>
+        <translation>重置界面停靠面板</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11428"/>
         <source>Reset CEmu</source>
-        <translation>重置CEmu</translation>
+        <translation>重置 CEmu</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11433"/>
@@ -3041,7 +3047,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11475"/>
         <source>Report a bug / give feedback</source>
-        <translation>报告漏洞/反馈意见</translation>
+        <translation>报告错误 / 提供反馈</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11483"/>
@@ -3052,7 +3058,7 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
         <location filename="../mainwindow.ui" line="11492"/>
         <location filename="../mainwindow.ui" line="11501"/>
         <source>RAM image</source>
-        <translation>RAM镜像</translation>
+        <translation>RAM 映像</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="11524"/>
@@ -3062,12 +3068,12 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
     <message>
         <location filename="../mainwindow.ui" line="11527"/>
         <source>Simplified Chinese</source>
-        <translation>Simplified Chinese</translation>
+        <translation>简体中文</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1097"/>
         <source>Docks</source>
-        <translation>项目</translation>
+        <translation>停靠面板</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1570"/>
@@ -3076,30 +3082,29 @@ Panel clock: %9 MHz; line rate: %10 kHz; frame rate: %11 Hz</source>
 CEmu uses a customizable dock-style interface. Drag and drop to move tabs and windows around on the screen, and choose which docks are available in the &apos;Docks&apos; menu in the topmost bar. Be sure that &apos;Enable UI edit mode&apos; is selected when laying out your interface. Enjoy!
 
 (Notice: depending on your version, you can drag grouped tabs or an individual tab from their title or tab bar, respectively)</source>
-        <translation>¡欢迎！
+        <translation>欢迎！
 
-CEmu采用可自定义的项目界面，您可以在屏幕上拖拽标签页和窗口，并在上方菜单栏“项目”中选择可用的项目；在布置你的界面时，请确保您没有禁用“启用UI编辑模式”，使用愉快！
+CEmu 采用可自定义的停靠式界面。您可以拖放选项卡和窗口来调整它们在屏幕上的位置，并在顶部菜单栏的“停靠面板”菜单中选择可用的面板。调整界面布局时，请确保已勾选“启用界面编辑模式”。祝您使用愉快！
 
-(注意：取决于您的版本，您可以分别从标题或标签栏中拖动一组或单个标签)</translation>
+（注意：视版本而定，您可以拖动标题栏来移动整组选项卡，或在选项卡栏上拖动单个选项卡。）</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2414"/>
         <location filename="../mainwindow.cpp" line="2446"/>
         <source>PNG images (*.png)</source>
-        <translation>PNG图像 (*.png)</translation>
+        <translation>PNG 图像 (*.png)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1962"/>
-        <location filename="../settings.cpp" line="1320"/>
         <source>Select saved image to restore from</source>
-        <translation>选择用于恢复的已保存的镜像</translation>
+        <translation>选择用于恢复的已保存映像</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1964"/>
         <location filename="../mainwindow.cpp" line="1974"/>
         <location filename="../settings.cpp" line="514"/>
         <source>CEmu images (*.ce);;All files (*.*)</source>
-        <translation>CEmu镜像 (*.ce);;所有文件 (*.*)</translation>
+        <translation>CEmu 映像 (*.ce);;所有文件 (*.*)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1099"/>
@@ -3109,38 +3114,38 @@ CEmu采用可自定义的项目界面，您可以在屏幕上拖拽标签页和�
     <message>
         <location filename="../mainwindow.cpp" line="1972"/>
         <source>Set image to save to</source>
-        <translation>设置镜像保存路径</translation>
+        <translation>设置映像保存路径</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2314"/>
         <location filename="../mainwindow.cpp" line="2321"/>
         <source>Emulated Speed: </source>
-        <translation>模拟速度: </translation>
+        <translation>模拟速度：</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="654"/>
         <source>Checking updates is disabled for development builds</source>
-        <translation>在测试版CEmu中不能检查更新</translation>
+        <translation>开发版已禁用更新检查。</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="673"/>
         <source>You already have the latest CEmu version</source>
-        <translation>您已经安装了最新的CEmu版本</translation>
+        <translation>您使用的已是最新版 CEmu。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2435"/>
         <source>Recording...</source>
-        <translation>录制中...</translation>
+        <translation>正在录制…</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2842"/>
         <source>Select at least one file to transfer</source>
-        <translation>选择至少一个文件以传输</translation>
+        <translation>请至少选择一个要传输的文件。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2328"/>
         <source>Actual FPS: </source>
-        <translation>实际帧率: </translation>
+        <translation>实际帧率：</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="296"/>
@@ -3155,7 +3160,7 @@ CEmu采用可自定义的项目界面，您可以在屏幕上拖拽标签页和�
     <message>
         <location filename="../mainwindow.cpp" line="1118"/>
         <source>Keypress History</source>
-        <translation>键盘历史记录</translation>
+        <translation>按键历史记录</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1120"/>
@@ -3165,27 +3170,27 @@ CEmu采用可自定义的项目界面，您可以在屏幕上拖拽标签页和�
     <message>
         <location filename="../mainwindow.cpp" line="2389"/>
         <source>Save Screen</source>
-        <translation>保存屏幕</translation>
+        <translation>保存截图</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2411"/>
         <source>Failed to save screenshot.</source>
-        <translation>无法保存截屏。</translation>
+        <translation>保存截图失败。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2437"/>
         <source>Saving Recording...</source>
-        <translation>保存录制文件...</translation>
+        <translation>正在保存录制内容…</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2447"/>
         <source>Save Recorded PNG</source>
-        <translation>保存录制的PNG</translation>
+        <translation>保存录制的 PNG</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2463"/>
         <source>A failure occured during PNG recording.</source>
-        <translation>PNG录制时出现了错误。</translation>
+        <translation>录制 PNG 时出错。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2481"/>
@@ -3195,27 +3200,27 @@ CEmu采用可自定义的项目界面，您可以在屏幕上拖拽标签页和�
     <message>
         <location filename="../mainwindow.cpp" line="2482"/>
         <source>Saving Animated PNG...</source>
-        <translation>保存PNG动画...</translation>
+        <translation>正在保存 PNG 动画…</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2518"/>
         <source>Copy version</source>
-        <translation>拷贝版本</translation>
+        <translation>复制版本信息</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2526"/>
         <source>%1&lt;h3&gt;CEmu %2&lt;/h3&gt;&lt;a href=&apos;https://github.com/CE-Programming/CEmu&apos;&gt;On GitHub&lt;/a&gt;&lt;br&gt;&lt;br&gt;Main authors:&lt;br&gt;%3&lt;br&gt;Other contributors include:&lt;br&gt;%4&lt;br&gt;Translations provided by:&lt;br&gt;%5&lt;br&gt;Many thanks to the following projects: %6&lt;br&gt;In-program icons are courtesy of %7.&lt;br&gt;&lt;br&gt;CEmu is licensed under the %8, and is not a TI product nor is it affiliated to/endorsed by TI.&lt;br&gt;&lt;br&gt;</source>
-        <translation>%1&lt;h3&gt;CEmu %2&lt;/h3&gt;&lt;a href=&apos;https://github.com/CE-Programming/CEmu&apos;&gt;GitHub 主页&lt;/a&gt;&lt;br&gt;&lt;br&gt;开发者:&lt;br&gt;%3&lt;br&gt;其他贡献者:&lt;br&gt;%4&lt;br&gt;翻译:&lt;br&gt;%5&lt;br&gt;感谢以下项目: %6&lt;br&gt;应用内图标由 %7 提供&lt;br&gt;&lt;br&gt;CEmu遵循 %8 协议，且不是一个德州仪器的产品，同时也不隶属于德州仪器&lt;br&gt;&lt;br&gt;</translation>
+        <translation>%1&lt;h3&gt;CEmu %2&lt;/h3&gt;&lt;a href=&apos;https://github.com/CE-Programming/CEmu&apos;&gt;GitHub 主页&lt;/a&gt;&lt;br&gt;&lt;br&gt;主要作者：&lt;br&gt;%3&lt;br&gt;其他贡献者：&lt;br&gt;%4&lt;br&gt;翻译：&lt;br&gt;%5&lt;br&gt;特别感谢以下项目：%6&lt;br&gt;程序内图标由 %7 提供。&lt;br&gt;&lt;br&gt;CEmu 按 %8 授权。CEmu 并非德州仪器（TI）的产品，与 TI 无隶属关系，也未获 TI 认可。&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2583"/>
         <source>[CEmu] Dock output redirected to stdout. Use the radio button to enable dock.</source>
-        <translation>[CEmu] 项目输出重定向到标准输出，使用单选按钮启用项目。</translation>
+        <translation>[CEmu] 停靠面板的输出已重定向到标准输出。请使用单选按钮启用停靠面板。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2626"/>
         <source>TI Variable (*.8xp *.8xv *.8xl *.8xn *.8xm *.8xy *.8xg *.8xs *.8xd *.8xw *.8xc *.8xl *.8xz *.8xt *.8ca *.8cg *.8ci *.8ek *.8yu *.8eu *.8pu *.b84 *.b83);;All Files (*.*)</source>
-        <translation>TI 变量 (*.8xp *.8xv *.8xl *.8xn *.8xm *.8xy *.8xg *.8xs *.8xd *.8xw *.8xc *.8xl *.8xz *.8xt *.8ca *.8cg *.8ci *.8ek *.8yu *.8eu *.8pu *.b84 *.b83);;所有文件 (*.*)</translation>
+        <translation>TI 变量 (*.8xp *.8xv *.8xl *.8xn *.8xm *.8xy *.8xg *.8xs *.8xd *.8xw *.8xc *.8xz *.8xt *.8ca *.8cg *.8ci *.8ek *.8yu *.8eu *.8pu *.b84 *.b83);;所有文件 (*.*)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2714"/>
@@ -3235,20 +3240,20 @@ CEmu采用可自定义的项目界面，您可以在屏幕上拖拽标签页和�
     <message>
         <location filename="../mainwindow.cpp" line="2807"/>
         <source>Select at least two files to group</source>
-        <translation>选择至少两个文件以组合</translation>
+        <translation>请至少选择两个文件进行分组。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2809"/>
         <source>TI Group (*.8cg);;All Files (*.*)</source>
-        <translation>TI Group (*.8cg);;所有文件 (*.*)</translation>
+        <translation>TI 变量组 (*.8cg);;所有文件 (*.*)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2817"/>
         <location filename="../mainwindow.cpp" line="2881"/>
         <source>Transfer error, see console for information:
 File: </source>
-        <translation>传输失败，请打开控制台查看更多信息:
-文件: </translation>
+        <translation>传输失败，详情请查看控制台。
+文件：</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2819"/>
@@ -3259,7 +3264,7 @@ File: </source>
     <message>
         <location filename="../mainwindow.cpp" line="2869"/>
         <source>Transfer error, variable no longer exists: </source>
-        <translation>传输错误，变量已不存在: </translation>
+        <translation>传输失败，变量已不存在：</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2911"/>
@@ -3272,46 +3277,51 @@ File: </source>
         <translation>无法转换剪贴板中的列表：</translation>
     </message>
     <message>
+        <location filename="../mainwindow.cpp" line="3068"/>
+        <source>JSON config (*.json)</source>
+        <translation>JSON 配置 (*.json)</translation>
+    </message>
+    <message>
         <location filename="../mainwindow.cpp" line="2954"/>
         <source>Error. No config loaded</source>
-        <translation>错误。无加载配置</translation>
+        <translation>错误：尚未加载配置。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2957"/>
         <source>Error. Couldn&apos;t follow the test sequence defined in the configuration</source>
-        <translation>错误。无法跟随在配置中的测试序列</translation>
+        <translation>错误：无法执行配置中定义的测试序列。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2960"/>
         <source>Error. Unknown one - wat?</source>
-        <translation>未知错误—啥？</translation>
+        <translation>未知错误——怎么回事？</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3000"/>
         <source>See the test config file format and make sure values are correct and referenced files are there.</source>
         <translatorcomment>&quot;Please see the test config file format and check if all values are correct and referenced files exist.&quot;</translatorcomment>
-        <translation>请参见测试配置文件的格式并确认数值都是正确的且被引用的文件均存在。</translation>
+        <translation>请对照测试配置文件的格式，检查各项设置是否正确，并确认引用的文件均存在。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3130"/>
         <source>Make sure you have entered a valid start/size pair or preset.</source>
         <translatorcomment>&quot;Make sure the entered `start`/`size` value or preset is valid&quot;</translatorcomment>
-        <translation>确保输入的`开始`/`大小`值或预设有效。</translation>
+        <translation>请确认输入的起始地址和大小组合或所选预设有效。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3139"/>
         <source>Could not convert those values into numbers</source>
-        <translation>无法将值转换为数字</translation>
+        <translation>无法将输入值转换为数字。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3146"/>
         <source>Could not retrieve this memory chunk</source>
-        <translation>无法检索该内存块</translation>
+        <translation>无法读取该内存块。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3185"/>
         <source>Image does not appear to be from a CE. Do you want to attempt to load it anyway? This may cause instability.</source>
-        <translation>该图像似乎不是来自一台CE，您确定要加载它吗？这可能导致不稳定。</translation>
+        <translation>该映像似乎并非来自 CE 系列计算器。是否仍要尝试加载？这可能导致运行不稳定。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3333"/>
@@ -3326,22 +3336,22 @@ File: </source>
     <message>
         <location filename="../mainwindow.cpp" line="3346"/>
         <source>Set PC</source>
-        <translation>设置PC</translation>
+        <translation>设置 PC</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1114"/>
         <source>Run Until</source>
-        <translation>运行直到</translation>
+        <translation>运行至此处</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3949"/>
         <source>Enter image path</source>
-        <translation>输入图像路径</translation>
+        <translation>输入映像路径</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2969"/>
         <source>Please choose a json file or type its path.</source>
-        <translation>请选择一个json文件或输入其路径。</translation>
+        <translation>请选择 JSON 文件或输入文件路径。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="227"/>
@@ -3361,7 +3371,7 @@ File: </source>
     <message>
         <location filename="../mainwindow.cpp" line="1090"/>
         <source>No translation available for this language :(</source>
-        <translation>该语言目前没有翻译:(</translation>
+        <translation>此语言暂无可用翻译 :(</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1102"/>
@@ -3410,8 +3420,8 @@ File: </source>
         <location filename="../mainwindow.cpp" line="1594"/>
         <source>CEmu was not able to write to the standard settings location.
 Portable mode has been activated.</source>
-        <translation>CEmu无法写入到标准设置位置
-便携式模式已启用。</translation>
+        <translation>CEmu 无法写入默认设置位置。
+已启用便携模式。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1657"/>
@@ -3441,7 +3451,7 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="1636"/>
         <source>Changes apply to this session.</source>
-        <translation>更改仅适用于本次会话。</translation>
+        <translation>更改适用于本次会话。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1637"/>
@@ -3451,7 +3461,7 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="1651"/>
         <source>Server is idle.</source>
-        <translation>服务器未运行。</translation>
+        <translation>服务器空闲。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1693"/>
@@ -3501,37 +3511,37 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="1982"/>
         <source>ROM images (*.rom)</source>
-        <translation>ROM镜像 (*.rom)</translation>
+        <translation>ROM 映像 (*.rom)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1983"/>
         <source>Set ROM image to save to</source>
-        <translation>设置ROM镜像保存路径</translation>
+        <translation>设置 ROM 映像的保存路径</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1993"/>
         <source>RAM images (*.ram)</source>
-        <translation>RAM镜像 (*.ram)</translation>
+        <translation>RAM 映像 (*.ram)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1994"/>
         <source>Set RAM image to save to</source>
-        <translation>设置内存(RAM)镜像保存路径</translation>
+        <translation>设置 RAM 映像的保存路径</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2004"/>
         <source>Select RAM image to load</source>
-        <translation>选择加载的内存(RAM)镜像</translation>
+        <translation>选择要加载的 RAM 映像</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2006"/>
         <source>RAM images (*.ram);;All files (*.*)</source>
-        <translation>RAM镜像 (*.ram);;所有文件 (*.*)</translation>
+        <translation>RAM 映像 (*.ram);;所有文件 (*.*)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2035"/>
         <source>Saving failed. Please check write permissions in settings directory.</source>
-        <translation>保存失败，请检查写入权限设置.</translation>
+        <translation>保存失败。请检查配置目录的写入权限。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2233"/>
@@ -3546,12 +3556,12 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="2285"/>
         <source>Auto (%0)</source>
-        <translation>自动 (%0)</translation>
+        <translation>自动（%0）</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2291"/>
         <source>Current: %0 (change requires reset)</source>
-        <translation>当前：%0（更改后需重启）</translation>
+        <translation>当前：%0（更改后需复位）</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2321"/>
@@ -3572,7 +3582,7 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="2521"/>
         <source>Version copied!</source>
-        <translation>已拷贝版本信息!</translation>
+        <translation>已复制版本信息！</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2770"/>
@@ -3582,12 +3592,12 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="2979"/>
         <source>Couldn&apos;t go to where the JSON file is.</source>
-        <translation>无法进入JSON文件位置。</translation>
+        <translation>无法进入 JSON 文件所在的目录。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2984"/>
         <source>Couldn&apos;t read JSON file.</source>
-        <translation>无法读取JSON文件。</translation>
+        <translation>无法读取 JSON 文件。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2988"/>
@@ -3604,9 +3614,9 @@ Portable mode has been activated.</source>
         <source>Out of %2 tests attempted:
 %4 passed
 %6 failed</source>
-        <translation>%2 次测试中:
-%4 通过
-%6 失败</translation>
+        <translation>共执行 %2 项测试：
+%4 项通过
+%6 项失败</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3406"/>
@@ -3616,7 +3626,7 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="1109"/>
         <source>Goto Memory View</source>
-        <translation>显示内存视图</translation>
+        <translation>转到内存视图</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3409"/>
@@ -3656,17 +3666,17 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../mainwindow.cpp" line="3857"/>
         <source>CEmu Change ID</source>
-        <translation>更改CEmu ID</translation>
+        <translation>更改 CEmu ID</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="3857"/>
         <source>New ID:</source>
-        <translation>新ID:</translation>
+        <translation>新 ID：</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="512"/>
         <source>Set saved image to restore from</source>
-        <translation>让保存的镜像恢复的位置</translation>
+        <translation>设置用于恢复的已保存映像</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="523"/>
@@ -3676,12 +3686,12 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../settings.cpp" line="525"/>
         <source>Debugging information (*.ini);;All files (*.*)</source>
-        <translation>调试信息 (* .ini);;所有文件 (*. *)</translation>
+        <translation>调试信息 (*.ini);;所有文件 (*.*)</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1104"/>
         <source>Enable UI edit mode</source>
-        <translation>启用UI编辑模式</translation>
+        <translation>启用界面编辑模式</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="1100"/>
@@ -3696,7 +3706,7 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../settings.cpp" line="679"/>
         <source>CEmu update</source>
-        <translation>CEmu更新</translation>
+        <translation>CEmu 更新</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="452"/>
@@ -3711,7 +3721,7 @@ Portable mode has been activated.</source>
     <message>
         <location filename="../settings.cpp" line="478"/>
         <source>Set ARM Flash Override</source>
-        <translation>选择自定义 ARM 闪存映像</translation>
+        <translation>设置 ARM 闪存覆盖</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="480"/>
@@ -3730,7 +3740,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../settings.cpp" line="680"/>
         <source>&lt;b&gt;A new version of CEmu is available!&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;%1&lt;br/&gt;&lt;br/&gt;You can &lt;a href=&apos;%2&apos;&gt;download it here&lt;/a&gt;.</source>
-        <translation>&lt;b&gt;Cemu有新版本可用!&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;%1&lt;br/&gt;&lt;br/&gt;&lt;a href=&apos;%2&apos;&gt;下载&lt;/a&gt;.</translation>
+        <translation>&lt;b&gt;CEmu 有新版本可用！&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;%1&lt;br/&gt;&lt;br/&gt;您可以&lt;a href=&apos;%2&apos;&gt;在此下载&lt;/a&gt;。</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="697"/>
@@ -3740,7 +3750,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../settings.cpp" line="698"/>
         <source>&lt;b&gt;An error occurred while checking for CEmu updates.&lt;/b&gt;&lt;br/&gt;You can however &lt;a href=&apos;%1&apos;&gt;go here&lt;/a&gt; to check yourself.</source>
-        <translation>&lt;b&gt;CEmu在检查更新时出现了错误.&lt;/b&gt;&lt;br/&gt;您可以到&lt;a href=&apos;%1&apos;&gt;&lt;/a&gt;来自行查看。</translation>
+        <translation>&lt;b&gt;检查 CEmu 更新时出错。&lt;/b&gt;&lt;br/&gt;您仍可&lt;a href=&apos;%1&apos;&gt;前往此处&lt;/a&gt;自行检查。</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="834"/>
@@ -3750,12 +3760,12 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../settings.cpp" line="864"/>
         <source>Be aware that this may behave unexpectedly due to the combinations of keypresses sent by the calculator, which may trigger some global shortcuts on your system!</source>
-        <translation>请注意，由于计算器发送的按键组合可能会触发系统中的某些全局快捷键，因此可能会出现意外情况！</translation>
+        <translation>请注意，计算器发送的组合键可能会触发系统中的某些全局快捷键，导致意外行为！</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="879"/>
         <source>Unable to set custom keymap.</source>
-        <translation>无法自定义键盘映射。</translation>
+        <translation>无法设置自定义键盘映射。</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="1216"/>
@@ -3766,7 +3776,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
         <location filename="../settings.cpp" line="1219"/>
         <source>This version of CEmu is not compatible with your settings, probably made by an older version. Would you like to erase them to prevent any unexpected behavior?</source>
         <translatorcomment>&quot;This version of CEmu does not match with your settings, it&apos;s probably from an older version. Would you like to delete them to prevent unexpected things to happen?&quot;</translatorcomment>
-        <translation>该CEmu版本和您的设置不匹配，其可能来源于一个历史版本。您愿意删除它们以防止意外情况发生吗？</translation>
+        <translation>当前版本的 CEmu 与现有设置不兼容。这些设置可能来自旧版本。是否删除这些设置以避免出现意外情况？</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="1291"/>
@@ -3779,6 +3789,11 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
         <translation>保存窗口设置</translation>
     </message>
     <message>
+        <location filename="../settings.cpp" line="1320"/>
+        <source>Load window configuration</source>
+        <translation>加载窗口设置</translation>
+    </message>
+    <message>
         <location filename="../settings.cpp" line="1322"/>
         <source>Window Config (*.ini);;All files (*.*)</source>
         <translation>窗口设置 (*.ini);;所有文件 (*.*)</translation>
@@ -3786,7 +3801,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../settings.cpp" line="1352"/>
         <source>Natural keymap is not exportable</source>
-        <translation>无法导出自然键盘图</translation>
+        <translation>无法导出自然键盘映射。</translation>
     </message>
     <message>
         <location filename="../settings.cpp" line="1356"/>
@@ -3796,7 +3811,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../settings.cpp" line="1357"/>
         <source>Save keymap configuration</source>
-        <translation>保存键盘映射</translation>
+        <translation>保存键盘映射配置</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2515"/>
@@ -3807,7 +3822,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
         <location filename="../memorywidget.cpp" line="33"/>
         <source>Input Address (Or Equate):</source>
         <translatorcomment>&quot;Input address (or ASM symbol definition)&quot;</translatorcomment>
-        <translation>输入地址 (或者ASM符号定义):</translation>
+        <translation>输入地址（或符号）：</translation>
     </message>
     <message>
         <location filename="../debugger.cpp" line="2704"/>
@@ -3816,7 +3831,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
         <location filename="../memorywidget.cpp" line="300"/>
         <location filename="../memorywidget.cpp" line="376"/>
         <source>Error when reading input string</source>
-        <translation>在读取输入字符串时出现错误</translation>
+        <translation>读取输入的字符串时出错。</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="2260"/>
@@ -3832,7 +3847,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../mainwindow.cpp" line="1273"/>
         <source>Toggle Windows Console</source>
-        <translation>切换窗口控制台</translation>
+        <translation>切换 Windows 控制台</translation>
     </message>
     <message>
         <location filename="../luascripting.cpp" line="638"/>
@@ -3920,7 +3935,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
         <location filename="../luascripting.cpp" line="2042"/>
         <source>[Lua] Timer callback failed: %1
 </source>
-        <translation>[Lua] 计时器回调失败：%1
+        <translation>[Lua] 定时器回调失败：%1
 </translation>
     </message>
     <message>
@@ -3937,7 +3952,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../luascripting.cpp" line="2063"/>
         <source>Error. Could not load that file.</source>
-        <translation>无法加载该文件。</translation>
+        <translation>错误：无法加载该文件。</translation>
     </message>
     <message>
         <location filename="../luascripting.cpp" line="2082"/>
@@ -3947,7 +3962,7 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../luascripting.cpp" line="2082"/>
         <source>Error. Could not write to that file.</source>
-        <translation>无法写入该文件。</translation>
+        <translation>错误：无法写入该文件。</translation>
     </message>
 </context>
 <context>
@@ -3968,39 +3983,39 @@ After the Python app finishes flashing the ARM firmware, quit and relaunch the P
     <message>
         <location filename="../romselection.ui" line="35"/>
         <source>CEmu Setup</source>
-        <translation>CEmu向导</translation>
+        <translation>CEmu 设置</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="85"/>
         <source>Welcome to CEmu! In order to get started, you will need to provide a ROM image. You can either create one here, or select one from your computer.</source>
-        <translation>欢迎使用CEmu! 您需要提供一个ROM镜像来开始使用，您可以在此处创建一个，也可以从计算机中选择一个。</translation>
+        <translation>欢迎使用 CEmu！开始使用前，请提供 ROM 映像。您可以在此创建映像，也可以从电脑上选择已有的映像。</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="301"/>
         <source>To run the program, select Asm( from the catalog by pressing [2nd] then [0], and then pressing enter at the following prompt. You do not need the Asm( part if you&apos;re on OS 5.3 or later.
 Note that if you&apos;re on OS 5.5 or later, you will need to use an assembly program launcher instead (like a shell, or AsmHook, both of which can be installed through arTIfiCE first).</source>
-        <translation>要运行该程序，请从目录中选择 Asm(，按 [2]，然后按 [0]，并在下面的提示符下按回车键。如果操作系统是 5.3 或更高版本，则不需要 Asm( 部分。
-请注意，如果您的操作系统是 5.5 或更高版本，则需要使用汇编程序启动器（如 shell 或 AsmHook，这两种程序都可以先通过 arTIfiCE 安装）。</translation>
+        <translation>要运行程序，请依次按 [2nd] 和 [0]，在目录中选择 Asm(，然后在出现下图所示的提示时按 [ENTER]。OS 5.3 及以上版本可省略 Asm(。
+注意：OS 5.5 及以上版本需改用汇编程序启动器（如 shell 或 AsmHook，均可先通过 arTIfiCE 安装）。</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="404"/>
         <source>Using your computer&apos;s calculator connectivity software, copy all the variables prefixed with &quot;ROMData&quot; to your computer. Drag and drop all of them into the box below.</source>
-        <translation>使用您电脑上的计算器连接软件, 将所有前缀为 &quot;ROMData&quot; 的复制到您的电脑上 并把它们拖到下方的框中。</translation>
+        <translation>使用电脑上的计算器连接软件，将所有以“ROMData”为前缀的变量复制到电脑上，再将它们全部拖放到下方的框中。</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="429"/>
         <source>Drop ROM segments here</source>
-        <translation>将ROM文件拖到这里</translation>
+        <translation>将 ROM 分段拖放到此处</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="503"/>
         <source>Browse...</source>
-        <translation>选取文件…</translation>
+        <translation>浏览…</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="109"/>
         <source>Note: In most countries, it is illegal to share or download ROM images for devices you do not own. </source>
-        <translation>注意: 在大多数国家/地区，共享或下载不属于您设备的ROM镜像是非法的。 </translation>
+        <translation>注意：在大多数国家，如果您不拥有相应设备，分享或下载其 ROM 映像均属违法行为。</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="182"/>
@@ -4012,7 +4027,7 @@ Note that if you&apos;re on OS 5.5 or later, you will need to use an assembly pr
     <message>
         <location filename="../romselection.ui" line="222"/>
         <source>Create a ROM image from your calculator</source>
-        <translation>为您的计算器创建一个ROM镜像</translation>
+        <translation>从计算器创建 ROM 映像</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="229"/>
@@ -4022,53 +4037,53 @@ Note that if you&apos;re on OS 5.5 or later, you will need to use an assembly pr
     <message>
         <location filename="../romselection.ui" line="271"/>
         <source>Click this button to save the dumper program to your computer, then send the program to your real calculator.</source>
-        <translation>单击此按钮将转存程序保存到您的计算机，然后将程序发送到您的实体计算器。</translation>
+        <translation>点击此按钮将转储程序保存到电脑上，然后将程序发送到实体计算器。</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="287"/>
         <source>Save Program...</source>
-        <translation>保存程序...</translation>
+        <translation>保存程序…</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="353"/>
         <location filename="../romselection.ui" line="529"/>
         <source>Back</source>
-        <translation>返回</translation>
+        <translation>上一步</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="484"/>
         <source>Choose a place to save your ROM image. Once complete, CEmu will load automatically.</source>
-        <translation>选择一个保存您ROM镜像的位置，CEmu在下次启动时将会自动加载该镜像。</translation>
+        <translation>请选择 ROM 映像的保存位置。完成后，CEmu 将自动加载。</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="170"/>
         <source>CEmu ROM Selection</source>
-        <translation>CEmu ROM镜像选择</translation>
+        <translation>CEmu：选择 ROM</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="257"/>
         <source>CEmu Version: </source>
-        <translation>CEmu 版本: </translation>
+        <translation>CEmu 版本：</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="379"/>
         <source>Next</source>
-        <translation>下一个</translation>
+        <translation>下一步</translation>
     </message>
     <message>
         <location filename="../romselection.ui" line="215"/>
         <source>Browse my computer for a ROM image</source>
-        <translation>在我的电脑上查找ROM镜像</translation>
+        <translation>浏览电脑上的 ROM 映像</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="80"/>
         <source>Select ROM file</source>
-        <translation>选择一个ROM镜像</translation>
+        <translation>选择 ROM 文件</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="81"/>
         <source>ROM Image (*.rom *.Rom *.ROM);;All Files (*.*)</source>
-        <translation>ROM镜像 (* .rom * .Rom * .ROM);;所有文件 (*.*)</translation>
+        <translation>ROM 映像 (*.rom *.Rom *.ROM);;所有文件 (*.*)</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="188"/>
@@ -4079,28 +4094,28 @@ Note that if you&apos;re on OS 5.5 or later, you will need to use an assembly pr
         <location filename="../romselection.cpp" line="188"/>
         <source>Invalid ROM segment
 </source>
-        <translation>无效的ROM镜像片段
+        <translation>无效的 ROM 分段：
 </translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="198"/>
         <source>Save ROM Dumper Program</source>
-        <translation>保存ROM转存程序</translation>
+        <translation>保存 ROM 转储程序</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="198"/>
         <source>ROM Dumper (*.8xp)</source>
-        <translation>ROM转存程序 (*.8xp)</translation>
+        <translation>ROM 转储程序 (*.8xp)</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="224"/>
         <source>Save ROM</source>
-        <translation>保存ROM镜像</translation>
+        <translation>保存 ROM</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="224"/>
         <source>ROM Image (*.rom)</source>
-        <translation>ROM镜像 (*.rom)</translation>
+        <translation>ROM 映像 (*.rom)</translation>
     </message>
 </context>
 <context>
@@ -4114,8 +4129,8 @@ Note that if you&apos;re on OS 5.5 or later, you will need to use an assembly pr
         <location filename="../sendinghandler.cpp" line="56"/>
         <source>Could not create the temporary directory to extract the archive.
 File: </source>
-        <translation>无法创建临时目录以提取存档
-文件: </translation>
+        <translation>无法创建用于解压归档文件的临时目录。
+文件：</translation>
     </message>
 </context>
 <context>
@@ -4154,7 +4169,7 @@ File: </source>
     <message>
         <location filename="../vartablemodel.cpp" line="329"/>
         <source>Archive</source>
-        <translation>存档</translation>
+        <translation>归档</translation>
     </message>
     <message>
         <location filename="../vartablemodel.cpp" line="367"/>
@@ -4202,12 +4217,12 @@ File: </source>
     <message>
         <location filename="../debugger/visualizerdisplaywidget.cpp" line="248"/>
         <source>Coordinate: </source>
-        <translation>坐标: </translation>
+        <translation>坐标：</translation>
     </message>
     <message>
         <location filename="../debugger/visualizerdisplaywidget.cpp" line="247"/>
         <source>Copy Address</source>
-        <translation>拷贝地址</translation>
+        <translation>复制地址</translation>
     </message>
 </context>
 <context>
@@ -4225,27 +4240,27 @@ File: </source>
     <message>
         <location filename="../visualizerwidget.cpp" line="68"/>
         <source>Preset Configurations</source>
-        <translation>预设</translation>
+        <translation>预设配置</translation>
     </message>
     <message>
         <location filename="../visualizerwidget.cpp" line="70"/>
         <source>Change Configuration</source>
-        <translation>调整配置</translation>
+        <translation>更改配置</translation>
     </message>
     <message>
         <location filename="../visualizerwidget.cpp" line="75"/>
         <source>Current LCD State</source>
-        <translation>当前LCD状态</translation>
+        <translation>当前 LCD 状态</translation>
     </message>
     <message>
         <location filename="../visualizerwidget.cpp" line="76"/>
         <source>8bpp Buffer 1</source>
-        <translation>8bpp缓冲区1</translation>
+        <translation>8 bpp 缓冲区 1</translation>
     </message>
     <message>
         <location filename="../visualizerwidget.cpp" line="77"/>
         <source>8bpp Buffer 2</source>
-        <translation>8bpp缓冲区2</translation>
+        <translation>8 bpp 缓冲区 2</translation>
     </message>
     <message>
         <location filename="../visualizerwidget.cpp" line="78"/>
@@ -4335,7 +4350,7 @@ File: </source>
     <message>
         <location filename="../visualizerwidget.cpp" line="161"/>
         <source>Transpose</source>
-        <translation>沿主对角线转置</translation>
+        <translation>转置</translation>
     </message>
     <message>
         <location filename="../visualizerwidget.cpp" line="162"/>
@@ -4353,12 +4368,12 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="63"/>
         <source>Do not load state from disk.</source>
-        <translation>不要从硬盘加载状态。</translation>
+        <translation>不从磁盘加载状态。</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="87"/>
         <source>RomFile</source>
-        <translation>ROM文件</translation>
+        <translation>ROM 文件</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="58"/>
@@ -4385,17 +4400,17 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="74"/>
         <source>Force send &lt;File&gt; to archive</source>
-        <translation>强制发送 &lt;文件&gt; 到存档</translation>
+        <translation>强制将 &lt;文件&gt; 发送到归档区</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="80"/>
         <source>Force send &lt;File&gt; to ram</source>
-        <translation>强制发送 &lt;文件&gt; 到RAM</translation>
+        <translation>强制将 &lt;文件&gt; 发送到 RAM</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="86"/>
         <source>Load &lt;RomFile&gt;</source>
-        <translation>加载 &lt;ROM文件&gt;</translation>
+        <translation>加载 &lt;ROM 文件&gt;</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="92"/>
@@ -4425,7 +4440,7 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="104"/>
         <source>Listen for an ARM coprocessor GDB client on localhost:&lt;Port&gt;.</source>
-        <translation>在 localhost:&lt;端口&gt; 上监听 ARM 协处理器的 GDB 客户端。</translation>
+        <translation>在 localhost:&lt;端口&gt; 上监听 ARM 协处理器的 GDB 客户端连接。</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="105"/>
@@ -4440,7 +4455,7 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="116"/>
         <source>Load &lt;SettingsFile&gt; as the setup (ignored in IPC)</source>
-        <translation>将&lt;设置文件&gt;作为启动设置加载(在IPC中忽略)</translation>
+        <translation>将 &lt;设置文件&gt; 作为配置加载（IPC 模式下忽略）</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="117"/>
@@ -4450,17 +4465,17 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="122"/>
         <source>Load &lt;Image&gt; into emulator</source>
-        <translation>将 &lt;镜像&gt; 加载到模拟器中</translation>
+        <translation>将 &lt;映像&gt; 加载到模拟器中</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="123"/>
         <source>Image</source>
-        <translation>图像</translation>
+        <translation>映像</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="128"/>
         <source>Load &lt;DebugInfo&gt; as the setup</source>
-        <translation>将 &lt;调试信息&gt; 作为启动设置加载</translation>
+        <translation>将 &lt;调试信息&gt; 作为配置加载</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="129"/>
@@ -4470,7 +4485,7 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="133"/>
         <source>Send commands to &lt;id&gt; if it exists, otherwise creates it</source>
-        <translation>将命令发送到 &lt;ID&gt; 如果其已经存在，没有则自动创建一个</translation>
+        <translation>向指定的 &lt;ID&gt; 实例发送命令。如果该实例不存在，则创建它。</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="134"/>
@@ -4480,12 +4495,12 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="138"/>
         <source>Send commands to an existing &lt;id&gt;, and fail instead of creating a new emulator.</source>
-        <translation>向现有的 &lt;id&gt; 实例发送命令。如果该实例不存在，则返回错误。</translation>
+        <translation>向现有的 &lt;ID&gt; 实例发送命令。若实例不存在，则返回错误，不创建新模拟器。</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="142"/>
         <source>Saves a screenshot to &lt;File&gt; (only usable as a sent command)</source>
-        <translation>将截图保存到 &lt;File&gt; (只能作为发送命令使用)</translation>
+        <translation>将截图保存到 &lt;文件&gt;（仅可作为发送的命令使用）</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="143"/>
@@ -4495,12 +4510,12 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="147"/>
         <source>Does not reset when sending</source>
-        <translation>在发送时不重置</translation>
+        <translation>发送时不复位</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="151"/>
         <source>Launch a program specified by &lt;prgm&gt;</source>
-        <translation>启动一个被 &lt;prgm&gt; 指定的程序</translation>
+        <translation>启动由 &lt;prgm&gt; 指定的程序</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="152"/>
@@ -4510,12 +4525,12 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="156"/>
         <source>Press physical calculator keys from a comma-separated sequence. Use key names or delay:&lt;ms&gt;.</source>
-        <translation>按逗号分隔的顺序按下计算器按键。请使用按键名称或 delay:&lt;毫秒&gt;。</translation>
+        <translation>按逗号分隔的序列依次按下计算器的实体按键。请使用按键名称或 delay:&lt;毫秒&gt;。</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="157"/>
         <source>sequence</source>
-        <translation>按键序列</translation>
+        <translation>序列</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="161"/>
@@ -4525,22 +4540,22 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="162"/>
         <source>selector|disconnect</source>
-        <translation>选择器/disconnect</translation>
+        <translation>选择器|disconnect</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="166"/>
         <source>Do not restore or save settings when running</source>
-        <translation>在运行时不要恢复或保存设置</translation>
+        <translation>运行时不恢复或保存设置</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="170"/>
         <source>Forces a rom reload</source>
-        <translation>强制ROM重新加载</translation>
+        <translation>强制重新加载 ROM</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="174"/>
         <source>Set emulation speed percentage (value 0-500; step 10)</source>
-        <translation>设置模拟速度百分比（值 0-500；步 10）</translation>
+        <translation>设置模拟速度百分比（范围 0–500，步长 10）</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="175"/>
@@ -4550,7 +4565,7 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="179"/>
         <source>Set fullscreen option (0 = normal, 1 = application, 2 = lcd)</source>
-        <translation>调整全屏设置 (0 = 常规, 1 = 应用, 2 = LCD显示)</translation>
+        <translation>设置全屏模式（0 = 常规，1 = 应用程序，2 = LCD）</translation>
     </message>
     <message>
         <location filename="../main.cpp" line="180"/>
@@ -4560,7 +4575,7 @@ File: </source>
     <message>
         <location filename="../main.cpp" line="184"/>
         <source>Reset CEmu completely and delete configuration files</source>
-        <translation>将CEmu完全重置并删除配置文件</translation>
+        <translation>完全重置 CEmu 并删除配置文件</translation>
     </message>
 </context>
 <context>

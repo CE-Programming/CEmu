@@ -381,12 +381,12 @@ void MainWindow::debugExecute(uint32_t offset, uint8_t cmd) {
         int tmp;
         switch (cmd) {
             case CMD_ABORT:
-                ui->debuggerLabel->setText(QStringLiteral("Program Aborted"));
+                ui->debuggerLabel->setText(tr("Program Aborted"));
                 debugRaise();
                 m_useSoftCom = false;
                 return; // don't exit the debugger
             case CMD_DEBUG:
-                ui->debuggerLabel->setText(QStringLiteral("Program Entered Debugger"));
+                ui->debuggerLabel->setText(tr("Program Entered Debugger"));
                 debugRaise();
                 m_useSoftCom = false;
                 return; // don't exit the debugger

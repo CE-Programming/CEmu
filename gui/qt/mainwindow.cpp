@@ -3065,7 +3065,7 @@ void MainWindow::autotesterLoad() {
 
     dialog.setDirectory(m_dir);
     dialog.setFileMode(QFileDialog::ExistingFile);
-    dialog.setNameFilter(QStringLiteral("JSON config (*.json)"));
+    dialog.setNameFilter(tr("JSON config (*.json)"));
 
     good = dialog.exec();
     m_dir.setPath(dialog.directory().absolutePath());
