@@ -4040,7 +4040,7 @@ Merk op dat als je op OS 5.5 of later zit, je in plaats daarvan een assembly pro
     <message>
         <location filename="../romselection.cpp" line="81"/>
         <source>ROM Image (*.rom *.Rom *.ROM);;All Files (*.*)</source>
-        <translation>ROM-Bestand (*.rom *.Rom *.ROM);;Alle Bestanden )*.*)</translation>
+        <translation>ROM-Bestand (*.rom *.Rom *.ROM);;Alle Bestanden (*.*)</translation>
     </message>
     <message>
         <location filename="../romselection.cpp" line="188"/>
