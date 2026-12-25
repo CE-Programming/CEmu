@@ -100,7 +100,7 @@ void RomSelection::openROMSegments() {
 
     dialog.setDirectory(m_dir);
     dialog.setFileMode(QFileDialog::ExistingFiles);
-    dialog.setNameFilter(QStringLiteral("ROMData (*.8xv *.8Xv *.8xV .8XV)"));
+    dialog.setNameFilter(QStringLiteral("ROMData (*.8xv *.8Xv *.8xV *.8XV)"));
 
     if (!dialog.exec()) {
         return;
