@@ -40,15 +40,17 @@ static inline bool pathHasBundleExtension(const QString& filepath) {
 }
 
 static QStringList bundleList;
-static bool checkValidFile(const char *path) {
-    QString npath(path);
+static bool isValidFile(const char *name) {
+    const QString npath(name);
     foreach (const QString &str, valid_suffixes) {
         if (npath.endsWith(str, Qt::CaseInsensitive)) {
-            bundleList.append(path);
             return true;
         }
     }
     return false;
+}
+static void addExtractedFile(const char *path) {
+    bundleList.append(path);
 }
 
 QStringList SendingHandler::getValidFilesFromArchive(const QString& archivePath) const {
@@ -58,7 +60,13 @@ QStringList SendingHandler::getValidFilesFromArchive(const QString& archivePath)
     }
 
     bundleList.clear();
-    extractor(archivePath.toStdString().c_str(), m_tempDir.path().toStdString().c_str(), checkValidFile);
+    // Resolve trusted system aliases such as /var on macOS before checking archive paths.
+    const QString tempPath = QFileInfo(m_tempDir.path()).canonicalFilePath();
+    if (tempPath.isEmpty() || !extractor(archivePath.toStdString().c_str(), tempPath.toStdString().c_str(), isValidFile, addExtractedFile)) {
+        bundleList.clear();
+        QMessageBox::critical(Q_NULLPTR, tr("Transfer error"), tr("Could not extract the archive.\nFile: ") + archivePath);
+        return {};
+    }
     // TODO: check bundleList size, alert if 0
     return bundleList;
 }
@@ -293,6 +301,13 @@ bool SendingHandler::sendFiles(const QStringList &fileNames, int location, bool 
             list.removeOne(fileName);
             list.append(getValidFilesFromArchive(fileName));
         }
+    }
+
+    if (list.isEmpty()) {
+        guiSend = false;
+        m_pendingPrograms.clear();
+        removeTemporaryFiles();
+        return false;
     }
 
     if (m_progressBar) {

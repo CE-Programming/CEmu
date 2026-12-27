@@ -7,7 +7,10 @@ extern "C" {
 
 #include <stdbool.h>
 
-bool extractor(const char *filename, const char *tmppath, bool (*mark)(const char*));
+/* Extracts top-level regular files whose archive name satisfies `wanted` below `tmppath`,
+ * calling `extracted` with each resulting path. Other entries are ignored. */
+bool extractor(const char *filename, const char *tmppath,
+               bool (*wanted)(const char *name), void (*extracted)(const char *path));
 
 #ifdef __cplusplus
 }
