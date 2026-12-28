@@ -18,9 +18,12 @@ concurrency:
 jobs:
   build-core-sdl:
     name: "Build: standalone core and SDL"
-    runs-on: ubuntu-22.04
     permissions:
       contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
 
     steps:
     - name: Checkout Git Repo
@@ -51,22 +54,26 @@ jobs:
         ctest --test-dir "$RUNNER_TEMP/gdbstub" --output-on-failure
 
   build:
-    name: "Build: ${{ matrix.os }} - ${{ matrix.archvariant }}"
-    runs-on: ${{ matrix.os }}
+    name: "Build: ${{ matrix.arch.os }} - ${{ matrix.buildkind.release-suffix }}"
+    runs-on: ${{ matrix.arch.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04]
-        arch: [x64]
         config: [Release]
-        statictype: [ON, OFF]
-        include:
+        buildkind:
           - statictype: ON
-            archvariant: "x64"
-            release_suffix: static
+            release-suffix: static
+            preset-suffix: ""
           - statictype: OFF
-            archvariant: "x64-Dynamic"
-            release_suffix: shared
+            release-suffix: shared
+            preset-suffix: "-Dynamic"
+        arch:
+          - build-arch: "x64"
+            release-arch: "64"
+            os: ubuntu-22.04
+          - build-arch: "arm64"
+            release-arch: "-arm64"
+            os: ubuntu-22.04-arm
 
     steps:
     - name: Checkout Git Repo
@@ -90,14 +97,14 @@ jobs:
     - name: Build CEmu ${{ matrix.config }}
       uses: ./.github/actions/build-cemu
       with:
-        preset: Linux-${{ matrix.archvariant }}
+        preset: Linux-${{ matrix.arch.build-arch }}${{ matrix.buildkind.preset-suffix }}
         config: ${{ matrix.config }}
 
     - name: Check static Qt binary dependencies
-      if: matrix.release_suffix == 'static'
+      if: matrix.buildkind.release-suffix == 'static'
       shell: bash
       run: |
-        binary="gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu"
+        binary="gui/qt/CEmu.build/cpm/Linux-${{ matrix.arch.build-arch }}${{ matrix.buildkind.preset-suffix }}/${{ matrix.config }}/CEmu"
         dynamic_section=$(readelf --dynamic "$binary")
         if grep -E '\(NEEDED\).*\[lib(jpeg|icu[^]]*)\.so(\.[^]]*)?\]' <<< "$dynamic_section"; then
           echo "::error::The static Qt binary links to system JPEG or ICU."
@@ -108,14 +115,14 @@ jobs:
       if: github.ref_type != 'tag'
       uses: actions/upload-artifact@v7
       with:
-        name: CEmu_linux_${{ matrix.archvariant }}_master
-        path: ${{ github.workspace }}/gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu
+        name: CEmu_linux_${{ matrix.arch.build-arch }}-${{ matrix.buildkind.release-suffix }}_master
+        path: ${{ github.workspace }}/gui/qt/CEmu.build/cpm/Linux-${{ matrix.arch.build-arch }}${{ matrix.buildkind.preset-suffix }}/${{ matrix.config }}/CEmu
 
     - name: Prepare binary for release upload
       shell: bash
       run: |
-        asset="CEmu-${CEMU_PACKAGE_VERSION}_linux64_${{ matrix.release_suffix }}"
-        mv "gui/qt/CEmu.build/cpm/Linux-${{ matrix.archvariant }}/${{ matrix.config }}/CEmu" "$asset"
+        asset="CEmu-${CEMU_PACKAGE_VERSION}_linux${{ matrix.arch.release-arch }}_${{ matrix.buildkind.release-suffix }}"
+        mv "gui/qt/CEmu.build/cpm/Linux-${{ matrix.arch.build-arch }}${{ matrix.buildkind.preset-suffix }}/${{ matrix.config }}/CEmu" "$asset"
         echo "ASSET=$asset" >> "$GITHUB_ENV"
 
     - name: Upload release binary as artifact

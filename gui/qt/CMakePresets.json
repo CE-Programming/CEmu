@@ -104,9 +104,26 @@
       ]
     },
     {
+      "name": "Linux-arm64",
+      "inherits": [
+        "ninja-cpm-arm64",
+        "linux-only"
+      ]
+    },
+    {
       "name": "Linux-x64-Dynamic",
       "inherits": [
         "ninja-cpm-x64",
+        "linux-only"
+      ],
+      "cacheVariables": {
+        "BUILD_SHARED_LIBS": true
+      }
+    },
+        {
+      "name": "Linux-arm64-Dynamic",
+      "inherits": [
+        "ninja-cpm-arm64",
         "linux-only"
       ],
       "cacheVariables": {
@@ -203,6 +220,36 @@
     {
       "name": "Linux-x64-Dynamic-Release",
       "configurePreset": "Linux-x64-Dynamic",
+      "configuration": "Release"
+    },
+    {
+      "name": "Linux-arm64-Debug",
+      "configurePreset": "Linux-arm64",
+      "configuration": "Debug"
+    },
+    {
+      "name": "Linux-arm64-RelWithDebInfo",
+      "configurePreset": "Linux-arm64",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "Linux-arm64-Release",
+      "configurePreset": "Linux-arm64",
+      "configuration": "Release"
+    },
+    {
+      "name": "Linux-arm64-Dynamic-Debug",
+      "configurePreset": "Linux-arm64-Dynamic",
+      "configuration": "Debug"
+    },
+    {
+      "name": "Linux-arm64-Dynamic-RelWithDebInfo",
+      "configurePreset": "Linux-arm64-Dynamic",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "Linux-arm64-Dynamic-Release",
+      "configurePreset": "Linux-arm64-Dynamic",
       "configuration": "Release"
     }
   ]
