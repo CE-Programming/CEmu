@@ -18,7 +18,7 @@ option(CEMU_DEPLOY_RUNTIME "Install Qt runtime dependencies with CEmu" ON)
 set(CEMU_EXECUTABLE_NAME CEmu CACHE STRING "Name of the CEmu executable")
 
 project(CEmu
-        VERSION 3.0
+        VERSION 3.1
         LANGUAGES C CXX)
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/debug/zdis/zdis.c")
@@ -236,7 +236,7 @@ else()
     set(CEMU_RELEASE_BOOL false)
 endif()
 
-set(SHORT_VERSION "v3.0" CACHE STRING "Version of CEmu in the form of 'vX.Y'")
+set(SHORT_VERSION "v${PROJECT_VERSION}" CACHE STRING "Version of CEmu in the form of 'vX.Y'")
 set(LONG_VERSION "${SHORT_VERSION}${VERSION_SUFFIX} (${GIT_CURR_BRANCH} - ${GIT_COMMIT_HASH})")
 
 target_compile_definitions(CEmu PRIVATE
