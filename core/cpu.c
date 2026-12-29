@@ -904,7 +904,9 @@ static void cpu_halt(void) {
 }
 
 void cpu_restore_next(void) {
-    if (cpu.NMI || (cpu.IEF1 && (intrpt->status & intrpt->enabled)) || cpu_check_signals() != CPU_SIGNAL_NONE) {
+    /* A port access can dispatch SCHED_RUN in the middle of an instruction. */
+    if (sched.run_event_triggered || cpu.NMI || (cpu.IEF1 && (intrpt->status & intrpt->enabled)) ||
+        cpu_check_signals() != CPU_SIGNAL_NONE) {
         cpu.next = 0; /* always applies, even after cycle rewind during port writes */
     } else if (cpu.IEF_wait) {
         cpu.next = cpu.eiDelay; /* execute one instruction */

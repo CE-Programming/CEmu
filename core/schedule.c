@@ -196,6 +196,7 @@ static uint32_t muldiv_ceil(uint32_t value, struct sched_clock *numer, struct sc
 void sched_run_event(enum sched_item_id id) {
     (void)id;
     sched.run_event_triggered = true;
+    cpu_restore_next();
 }
 
 static inline uint64_t sched_cpu_timestamp(void) {
