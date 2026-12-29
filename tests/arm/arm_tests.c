@@ -523,7 +523,7 @@ static void test_peripheral_reset(void) {
     CHECK(arm.mem.pm.APBCMASK.reg == PM_APBCMASK_RESETVALUE,
           "reset restores the PM APBC mask");
     CHECK(arm.mem.gclk.GENCTRL[0].reg == 0, "reset clears GCLK registers");
-    CHECK(arm.mem.nvmctrl.CTRLB.reg == 0, "reset clears NVMCTRL registers");
+    CHECK(arm.mem.nvmctrl.CTRLB.reg == NVMCTRL_CTRLB_RESETVALUE, "reset restores NVMCTRL CTRLB");
     CHECK(arm.mem.nvmctrl.INTFLAG.bit.READY, "reset sets NVMCTRL READY");
     CHECK(arm.mem.nvmctrl.LOCK.reg == NVMCTRL_LOCK_LOCK_Msk,
           "reset restores the NVM region lock mask");
