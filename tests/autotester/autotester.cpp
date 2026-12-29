@@ -301,6 +301,9 @@ static const std::unordered_map<std::string, seq_cmd_action_func_t> valid_action
             sendKey(CE_KEY_CLEAR);
             if (config.target.isASM) {
                 sendKey(CE_KEY_ASM);
+                // Let TI-OS consume both bytes of Asm( before prgm overwrites keyExtend.
+                // Otherwise the home screen can receive GDB1 instead.
+                cemucore::emu_run(200);
             }
             sendKey(CE_KEY_PRGM);
             for (const char& c : name) {
